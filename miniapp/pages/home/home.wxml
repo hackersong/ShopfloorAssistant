@@ -1,0 +1,62 @@
+<view class="home-page">
+  <view class="hero">
+    <view class="hero-top">
+      <view class="avatar">{{avatarText}}</view>
+      <view class="user-block">
+        <view class="user-name">{{name || '车间用户'}}</view>
+        <view class="user-role">{{roleName || '正在加载...'}}</view>
+      </view>
+      <view class="notice-btn" bindtap="goNotifications">
+        <view class="notice-icon">✉</view>
+        <view wx:if="{{unread > 0}}" class="notice-badge">{{unread > 99 ? '99+' : unread}}</view>
+      </view>
+    </view>
+    <view class="hero-title">{{L["车间助手"]}}</view>
+    <view class="hero-sub">{{L["现场任务闭环管理平台"]}}</view>
+  </view>
+
+  <view class="content-card">
+    <view class="my-task-card" bindtap="goMyTasks" data-tab="pending">
+      <view class="my-task-icon">📋</view>
+      <view class="my-task-body">
+        <view class="my-task-title">{{L["我的任务"]}}</view>
+        <view class="my-task-desc">{{L["待处理"]}} {{todoCount}} 项 · 点击查看任务清单</view>
+      </view>
+      <view class="my-task-arrow">›</view>
+    </view>
+
+    <view class="section-title">{{L["快捷操作"]}}</view>
+    <view class="quick-grid">
+      <view class="quick-item" bindtap="goCreate">
+        <view class="quick-icon create">＋</view>
+        <view class="quick-text">{{L["发起任务"]}}</view>
+      </view>
+      <view class="quick-item" bindtap="goClaim">
+        <view class="quick-icon claim">✓</view>
+        <view class="quick-text">{{L["领取任务"]}}</view>
+      </view>
+      <view class="quick-item" bindtap="goHandover">
+        <view class="quick-icon handover">⇄</view>
+        <view class="quick-text">{{L["交接班"]}}</view>
+      </view>
+      <view class="quick-item" bindtap="goAssigned">
+        <view class="quick-icon mine">▤</view>
+        <view class="quick-text">{{L["我的任务"]}}</view>
+      </view>
+    </view>
+
+    <view class="section-title">{{L["常用功能"]}}</view>
+    <view class="more-row">
+      <view class="more-item" bindtap="goReview">
+        <view class="more-icon">📊</view>
+        <view class="more-text">{{L["数据复盘"]}}</view>
+      </view>
+      <view class="more-item" bindtap="goNotifications">
+        <view class="more-icon">🔔</view>
+        <view class="more-text">{{L["通知中心"]}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="hint">{{L["发起任务时，系统会自动识别权限组，只显示当前账号允许创建的任务类型。"]}}</view>
+</view>

@@ -1,0 +1,477 @@
+/* 车间助手 - 全局样式 */
+
+page {
+  background-color: #f3f8fc;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  color: #333;
+  line-height: 1.6;
+}
+
+/* ===== 容器 ===== */
+.container {
+  padding: 12px;
+}
+
+/* ===== 卡片 ===== */
+.card {
+  background: #fff;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #222;
+}
+.card-body {
+  padding: 12px 16px;
+}
+
+/* ===== 表格 ===== */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table th, .table td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+}
+.table th {
+  background: #f7f9fc;
+  color: #666;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table tr:active {
+  background: #f0f7ff;
+}
+
+/* ===== 状态标签 ===== */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.badge-pending { background: #fff7e6; color: #fa8c16; }
+.badge-progress { background: #e6f7ff; color: #2b7fc4; }
+.badge-done { background: #f6ffed; color: #52c41a; }
+.badge-danger { background: #fff1f0; color: #f5222d; }
+
+/* ===== 按钮 ===== */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.btn-primary {
+  background: #2b7fc4;
+  color: #fff;
+}
+.btn-outline {
+  background: #fff;
+  color: #2b7fc4;
+  border: 1px solid #2b7fc4;
+}
+.btn-success {
+  background: #52c41a;
+  color: #fff;
+}
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.btn-block {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+.btn-danger {
+  background: #ff4d4f;
+  color: #fff;
+}
+
+/* ===== 下拉选择控件（picker 包装成清晰的 select 样式） ===== */
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.result-label {
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+}
+.picker-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 128px;
+  padding: 7px 10px;
+  border: 1px solid #cfdde8;
+  border-radius: 6px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.picker-text {
+  font-size: 13px;
+  color: #222;
+}
+.picker-arrow {
+  font-size: 12px;
+  color: #8a9aa8;
+  margin-left: 10px;
+}
+
+/* ===== 表单 ===== */
+.form-group {
+  margin-bottom: 12px;
+}
+.form-label {
+  display: block;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 4px;
+}
+.form-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+  background: #fff;
+}
+.form-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.form-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  background: #fff;
+}
+.form-control {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 14px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+/* ===== 标签页 ===== */
+.tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  font-size: 13px;
+  color: #999;
+  position: relative;
+}
+.tab-item.active {
+  color: #2b7fc4;
+  font-weight: 500;
+}
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: #2b7fc4;
+  border-radius: 1px;
+}
+
+/* ===== 空状态 ===== */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #bbb;
+  font-size: 14px;
+}
+
+/* ===== 加载中 ===== */
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}
+
+/* ===== 列表项 ===== */
+.list-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f5f5f5;
+  background: #fff;
+}
+.list-item:active {
+  background: #f5f5f5;
+}
+.list-item-content {
+  flex: 1;
+  min-width: 0;
+}
+.list-item-title {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list-item-desc {
+  font-size: 12px;
+  color: #999;
+}
+.list-item-extra {
+  text-align: right;
+  margin-left: 10px;
+}
+
+/* ===== 模态弹窗 ===== */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  width: 85%;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+.modal-header {
+  padding: 16px;
+  border-bottom: 1px solid #f0f0f0;
+  text-align: center;
+  font-weight: 600;
+  font-size: 16px;
+}
+.modal-footer {
+  padding: 12px 16px;
+  text-align: center;
+  border-top: 1px solid #f0f0f0;
+}
+.modal-body {
+  padding: 16px;
+}
+
+/* ===== 图表容器 ===== */
+.chart-wrap {
+  width: 100%;
+  height: 300px;
+}
+
+/* ===== 操作栏 ===== */
+.action-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+/* ===== 搜索栏 ===== */
+.search-bar {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.search-input {
+  flex: 1;
+  height: 32px;
+  border: none;
+  font-size: 13px;
+  background: #f5f5f5;
+  padding: 0 10px;
+  border-radius: 16px;
+}
+
+/* ===== 两列布局 ===== */
+.row {
+  display: flex;
+  gap: 10px;
+}
+.col {
+  flex: 1;
+}
+
+/* ===== 信息网格 ===== */
+.info-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.info-item {
+  width: 50%;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.info-label {
+  color: #999;
+}
+.info-value {
+  color: #333;
+}
+
+/* ===== 顶部灰度条 ===== */
+.section-title {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #999;
+  background: #f5f5f5;
+}
+
+/* ===== 弹出弹窗内样式重置 ===== */
+.modal-body .card {
+  margin-bottom: 8px;
+  box-shadow: none;
+  border: 1px solid #f0f0f0;
+}
+.modal-body .card-header {
+  padding: 8px 12px;
+}
+.modal-body .card-body {
+  padding: 8px 12px;
+}
+
+/* ===== 任务详情公共扩展 ===== */
+.task-extras .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.extras-table {
+  border: 1px solid #e8f0f6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.extras-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f4f8;
+  font-size: 12px;
+}
+.extras-row:last-child {
+  border-bottom: none;
+}
+.extras-head {
+  background: #f5faff;
+  color: #6c8498;
+  font-weight: 600;
+}
+.extras-col-index {
+  width: 28px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.extras-col-content {
+  flex: 1.2;
+  padding: 0 4px;
+  color: #233;
+  word-break: break-all;
+}
+.extras-col-standard {
+  flex: 1;
+  padding: 0 4px;
+  color: #5d7080;
+  word-break: break-all;
+}
+.extras-col-result {
+  width: 58px;
+  text-align: center;
+  flex-shrink: 0;
+  color: #2b7fc4;
+}
+.extras-upload {
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: #eaf4ff;
+  color: #2b7fc4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.extras-empty {
+  text-align: center;
+  color: #9aabb8;
+  font-size: 12px;
+  padding: 12px 0;
+}
+.extras-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.extras-media {
+  width: 88px;
+  margin: 0 10px 10px 0;
+}
+.extras-media-img {
+  width: 88px;
+  height: 88px;
+  border-radius: 8px;
+  background: #eef6fc;
+}
+.extras-video {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2b7fc4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.extras-media-name {
+  margin-top: 3px;
+  font-size: 10px;
+  color: #8497a6;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

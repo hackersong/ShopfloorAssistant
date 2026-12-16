@@ -1,0 +1,164 @@
+<view class="container">
+  <!-- 用户信息 -->
+  <view class="card">
+    <view class="card-body" style="display:flex;align-items:center;padding:20px 16px;">
+      <view class="avatar-clickable" bindtap="showProfile">
+        {{userInfo.username ? userInfo.username[0] : 'U'}}
+      </view>
+      <view style="flex:1;">
+        <view style="font-size:16px;font-weight:600;">{{userInfo.name || userInfo.username}}</view>
+        <view style="font-size:12px;color:#999;margin-top:2px;">{{userInfo.role_name || '未知角色'}} · {{userInfo.phone || ''}}</view>
+        <view wx:if="{{userInfo.is_admin && userInfo.is_superuser}}" style="margin-top:4px;"><text class="badge badge-danger">{{L["超级管理员"]}}</text></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的{{L.taskSummary}} -->
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L.taskSummary}}</view></view>
+    <view class="card-body">
+      <view class="summary-grid">
+        <view class="summary-item">
+          <view class="summary-value">{{taskSummary.total || 0}}</view>
+          <view class="summary-label">{{L.totalTasks}}</view>
+        </view>
+        <view class="summary-item">
+          <view class="summary-value">{{taskSummary.close_rate || 0}}%</view>
+          <view class="summary-label">{{L.closeRate}}</view>
+        </view>
+        <view class="summary-item">
+          <view class="summary-value">{{taskSummary.effective_hours || 0}}h</view>
+          <view class="summary-label">{{L.effectiveHours}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 语言切换 -->
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L.language}}</view></view>
+    <view class="card-body" style="display:flex;gap:10px;">
+      <view class="btn btn-sm {{lang === 'zh' ? 'btn-primary' : 'btn-outline'}}" data-lang="zh" bindtap="switchLanguage">{{L["中文"]}}</view>
+      <view class="btn btn-sm {{lang === 'en' ? 'btn-primary' : 'btn-outline'}}" data-lang="en" bindtap="switchLanguage">English</view>
+    </view>
+  </view>
+
+  <!-- 后台管理 (管理员可见) -->
+  <view wx:if="{{showAdmin}}" class="card">
+    <view class="card-header"><view class="card-title">{{L["⚙ 后台管理"]}}</view></view>
+    <view class="card-body" style="padding:0;">
+      <!-- 管理标签页 -->
+      <view class="tabs">
+        <view class="tab-item {{currentTab === 'factory' ? 'active' : ''}}" data-tab="factory" bindtap="switchAdminTab">{{L["工厂"]}}</view>
+        <view class="tab-item {{currentTab === 'workshop' ? 'active' : ''}}" data-tab="workshop" bindtap="switchAdminTab">{{L["车间"]}}</view>
+        <view class="tab-item {{currentTab === 'line' ? 'active' : ''}}" data-tab="line" bindtap="switchAdminTab">{{L["产线"]}}</view>
+        <view class="tab-item {{currentTab === 'equipment' ? 'active' : ''}}" data-tab="equipment" bindtap="switchAdminTab">{{L["设备"]}}</view>
+        <view class="tab-item {{currentTab === 'user' ? 'active' : ''}}" data-tab="user" bindtap="switchAdminTab">{{L["用户"]}}</view>
+        <view class="tab-item {{currentTab === 'group' ? 'active' : ''}}" data-tab="group" bindtap="switchAdminTab">{{L["用户组"]}}</view>
+      </view>
+
+      <!-- 列表项 -->
+      <view wx:if="{{items.length === 0}}" class="empty" style="padding:20px;">{{L.noData}}</view>
+      <block wx:for="{{items}}" wx:key="id">
+        <view class="list-item">
+          <view class="list-item-content">
+            <view class="list-item-title">{{item.name || item.username}}</view>
+            <view class="list-item-desc">
+              <text wx:if="{{item.code}}">{{item.code}} · </text>
+              <text wx:if="{{item.factory_name}}">{{item.factory_name}} / </text>
+              <text wx:if="{{item.workshop_name}}">{{item.workshop_name}} / </text>
+              <text wx:if="{{item.line_name}}">{{item.line_name}}</text>
+              <text wx:if="{{item.user_group_name || item.group_name}}">{{L["用户组"]}}：{{item.user_group_name || item.group_name}}</text>
+              <text wx:if="{{currentTab === 'group'}}">{{item.description || '暂无描述'}}</text>
+            </view>
+          </view>
+          <view style="display:flex;gap:4px;">
+            <view class="btn btn-outline btn-sm" data-item="{{item}}" bindtap="editItem">{{L["编辑"]}}</view>
+            <view class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="deleteItem">{{L["删除"]}}</view>
+          </view>
+        </view>
+      </block>
+      <view style="padding:12px 16px;">
+        <view class="btn btn-primary btn-sm btn-block" bindtap="addItem">{{L["新增"]}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- {{L.logout}} -->
+  <view class="btn btn-outline btn-block" style="margin:20px 0;color:#ff4d4f;border-color:#ff4d4f;" bindtap="logout">{{L.logout}}</view>
+
+<!-- 编辑/新增弹窗 -->
+<view wx:if="{{formVisible}}" class="modal-mask" bindtap="hideForm">
+  <view class="modal-box" catchtap="noop">
+    <view class="modal-header">{{formData.id ? '编辑' : '新增'}}</view>
+    <view class="modal-body">
+      <block wx:if="{{currentTab === 'factory' || currentTab === 'workshop'}}">
+        <view class="form-group">
+          <view class="form-label">{{L["编码"]}}</view>
+          <input class="form-input" value="{{formData.code}}" data-field="code" bindinput="formUpdate" />
+        </view>
+        <view class="form-group">
+          <view class="form-label">{{L["名称"]}}</view>
+          <input class="form-input" value="{{formData.name}}" data-field="name" bindinput="formUpdate" />
+        </view>
+      </block>
+      <block wx:if="{{currentTab === 'line'}}">
+        <view class="form-group"><view class="form-label">{{L["编码"]}}</view><input class="form-input" value="{{formData.code}}" data-field="code" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["名称"]}}</view><input class="form-input" value="{{formData.name}}" data-field="name" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["车间ID"]}}</view><input class="form-input" value="{{formData.workshop_id}}" data-field="workshop_id" bindinput="formUpdate" /></view>
+      </block>
+      <block wx:if="{{currentTab === 'equipment'}}">
+        <view class="form-group"><view class="form-label">{{L["编码"]}}</view><input class="form-input" value="{{formData.code}}" data-field="code" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["名称"]}}</view><input class="form-input" value="{{formData.name}}" data-field="name" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["型号"]}}</view><input class="form-input" value="{{formData.model}}" data-field="model" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["产线ID"]}}</view><input class="form-input" value="{{formData.line_id}}" data-field="line_id" bindinput="formUpdate" /></view>
+      </block>
+      <block wx:if="{{currentTab === 'user'}}">
+        <view class="form-group"><view class="form-label">{{L["用户名"]}}</view><input class="form-input" value="{{formData.username}}" data-field="username" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["姓"]}}</view><input class="form-input" value="{{formData.last_name}}" data-field="last_name" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["名"]}}</view><input class="form-input" value="{{formData.first_name}}" data-field="first_name" bindinput="formUpdate" /></view>
+        <view wx:if="{{!formData.id}}" class="form-group"><view class="form-label">{{L["密码"]}}</view><input class="form-input" type="password" value="{{formData.password}}" data-field="password" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["手机号"]}}</view><input class="form-input" value="{{formData.phone}}" data-field="phone" bindinput="formUpdate" /></view>
+        <view class="form-group">
+          <view class="form-label">{{L["用户组"]}}</view>
+          <picker mode="selector" range="{{groupOptions}}" range-key="name" bindchange="onUserGroupChange">
+            <view class="form-input">{{formData.user_group_name || formData.group_name || '不指定用户组'}}</view>
+          </picker>
+        </view>
+      </block>
+      <block wx:if="{{currentTab === 'group'}}">
+        <view class="form-group"><view class="form-label">{{L["用户组名称"]}}</view><input class="form-input" value="{{formData.name}}" data-field="name" bindinput="formUpdate" /></view>
+        <view class="form-group"><view class="form-label">{{L["描述"]}}</view><input class="form-input" value="{{formData.description}}" data-field="description" bindinput="formUpdate" /></view>
+        <view class="form-group">
+          <view class="form-label">{{L["模块权限（勾选查看 / 编辑）"]}}</view>
+          <view wx:for="{{moduleDefs}}" wx:key="key" class="group-perm-row">
+            <text class="group-perm-name">{{item.label}}</text>
+            <view class="perm-chip {{item.view ? 'active' : ''}}" data-module="{{item.key}}" data-action="view" bindtap="toggleGroupPerm">{{L["查看"]}}</view>
+            <view class="perm-chip {{item.edit ? 'active' : ''}}" data-module="{{item.key}}" data-action="edit" bindtap="toggleGroupPerm">{{L["编辑"]}}</view>
+          </view>
+        </view>
+      </block>
+    </view>
+    <view class="modal-footer">
+      <view bindtap="hideForm" style="display:inline-block;padding:8px 20px;color:#999;margin-right:10px;">{{L["取消"]}}</view>
+      <view class="btn btn-primary btn-sm" bindtap="saveItem">{{L["保存"]}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- 个人资料 -->
+<view wx:if="{{profileVisible}}" class="modal-mask" bindtap="hideProfile">
+  <view class="modal-box" catchtap="noop">
+    <view class="modal-header">{{L["个人资料"]}}</view>
+    <view class="modal-body">
+      <view class="profile-row"><view class="profile-label">{{L["姓名"]}}</view><view class="profile-value">{{userInfo.name || userInfo.username || '-'}}</view></view>
+      <view class="profile-row"><view class="profile-label">{{L["部门"]}}</view><view class="profile-value">{{userInfo.department || '-'}}</view></view>
+      <view class="profile-row"><view class="profile-label">{{L["上级"]}}</view><view class="profile-value">{{userInfo.superior || '-'}}</view></view>
+      <view class="profile-row"><view class="profile-label">{{L["联系电话"]}}</view><view class="profile-value">{{userInfo.phone || '-'}}</view></view>
+    </view>
+    <view class="modal-footer">
+      <view class="btn btn-primary btn-sm" bindtap="hideProfile">{{L["关闭"]}}</view>
+    </view>
+  </view>
+</view>
+</view>

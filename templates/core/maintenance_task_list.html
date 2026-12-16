@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>🔧 设备保养任务</h1>
+    {% if can_create %}
+    <div style="display:flex;gap:10px;">
+{% if can_create %}        <a href="{% url 'maintenance_template_create' %}" class="btn btn-primary">+ 创建保养模板</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>📋 保养模板</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>模板名称</th><th>车间</th><th>产线</th><th>设备</th><th>频率</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+                {% for tpl in templates %}
+                <tr>
+                    <td>{{ tpl.name }}</td><td>{{ tpl.workshop.name }}</td><td>{{ tpl.production_line.name }}</td>
+                    <td>{{ tpl.equipment.name }}</td><td>{{ tpl.get_frequency_display }}</td>
+                    <td><span class="badge" style="background:{% if tpl.is_active %}#4CAF50{% else %}#9E9E9E{% endif %}">{% if tpl.is_active %}启用{% else %}停用{% endif %}</span></td>
+                    <td class="action-links">
+                        <a href="{% url 'maintenance_template_edit' tpl.id %}" class="btn btn-sm">编辑</a>
+                        <button onclick="toggleTemplate(this, {{ tpl.id }})" class="btn btn-sm">{% if tpl.is_active %}停用{% else %}启用{% endif %}</button>
+                        <button onclick="deleteTemplate(this, {{ tpl.id }})" class="btn btn-sm btn-danger">删除</button>
+                    </td>
+                </tr>
+                {% empty %}<tr><td colspan="7" style="text-align:center;color:#999;padding:20px;">暂无保养模板</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>📝 保养任务单</h3>
+        <input type="text" id="searchInput" placeholder="🔍 全文搜索..." class="form-control" style="width:200px;" oninput="renderTasks()">
+    </div>
+    <div class="week-navbar" style="display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;background:#fafafa;border-bottom:1px solid #e8e8e8;">
+        <button class="btn btn-sm" onclick="changeWeek(-1)" title="上一周">◀</button>
+        <span id="weekLabel" style="font-weight:600;font-size:14px;min-width:260px;text-align:center;"></span>
+        <button class="btn btn-sm" onclick="changeWeek(1)" title="下一周">▶</button>
+        <div style="display:flex;align-items:center;gap:4px;margin-left:20px;">
+            <span style="font-size:12px;color:#888;">跳转至第</span>
+            <input type="number" id="weekJumpYear" style="width:60px;padding:2px 4px;font-size:12px;border:1px solid #ddd;border-radius:3px;" placeholder="年份">
+            <span style="font-size:12px;color:#888;">年第</span>
+            <input type="number" id="weekJumpWeek" min="1" max="53" style="width:50px;padding:2px 4px;font-size:12px;border:1px solid #ddd;border-radius:3px;" placeholder="周">
+            <span style="font-size:12px;color:#888;">周</span>
+            <button class="btn btn-sm" onclick="jumpToWeek()">跳转</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <table class="data-table" id="taskTable">
+            <thead>
+                <tr>
+                    <th class="sortable" data-sort="date" onclick="sortTasks('date')">日期 ↕</th>
+                    <th class="sortable" data-sort="workshop" onclick="sortTasks('workshop__name')">车间 ↕</th>
+                    <th class="sortable" data-sort="line" onclick="sortTasks('production_line__name')">产线 ↕</th>
+                    <th class="sortable" data-sort="equipment" onclick="sortTasks('equipment__name')">设备 ↕</th>
+                    <th class="sortable" data-sort="status" onclick="sortTasks('status')">进度/状态 ↕</th>
+                    <th>指派</th><th>操作</th>
+                </tr>
+                <tr class="filter-row">
+                    <th><input type="date" class="col-filter" data-filter="filter_date" onchange="loadTasks()"></th>
+                    <th><input type="text" class="col-filter" data-filter="filter_workshop" placeholder="筛选车间..." oninput="debounceFilter()"></th>
+                    <th><input type="text" class="col-filter" data-filter="filter_line" placeholder="筛选产线..." oninput="debounceFilter()"></th>
+                    <th><input type="text" class="col-filter" data-filter="filter_equipment" placeholder="筛选设备..." oninput="debounceFilter()"></th>
+                    <th><select class="col-filter" data-filter="filter_status" onchange="loadTasks()">
+                        <option value="">全部状态</option>
+                        <option value="pending">待处理</option>
+                        <option value="in_progress">进行中</option>
+                        <option value="done">已完成</option>
+                        <option value="disabled">已关闭</option>
+                    </select></th>
+                    <th></th><th></th>
+                </tr>
+            </thead>
+            <tbody id="taskBody"><tr><td colspan="7" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+        </table>
+        <div id="taskCount" style="margin-top:10px;color:#888;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let tasksData = [], sortCol = 'date', sortDir = 'asc', filterTimer = null;
+let currentWeekStart = getMonday(new Date());
+function getMonday(d){const date=new Date(d);const day=date.getDay()||7;date.setDate(date.getDate()-day+1);date.setHours(0,0,0,0);return date;}
+function formatWeekLabel(ws){const we=new Date(ws);we.setDate(we.getDate()+6);const weekNum=getISOWeek(ws);const opts={month:'numeric',day:'numeric'};return ws.getFullYear()+'年第'+weekNum+'周 ('+ws.toLocaleDateString('zh-CN',opts)+' - '+we.toLocaleDateString('zh-CN',opts)+')';}
+function getISOWeek(d){const date=new Date(d);date.setHours(0,0,0,0);date.setDate(date.getDate()+3-(date.getDay()+6)%7);const week1=new Date(date.getFullYear(),0,4);return 1+Math.round(((date-week1)/86400000-3+(week1.getDay()+6)%7)/7);}
+function getWeekStartStr(){return currentWeekStart.toISOString().slice(0,10);}
+function updateWeekLabel(){document.getElementById('weekLabel').textContent=formatWeekLabel(currentWeekStart);}
+function changeWeek(delta){currentWeekStart.setDate(currentWeekStart.getDate()+delta*7);updateWeekLabel();loadTasks();}
+function jumpToWeek(){const y=parseInt(document.getElementById('weekJumpYear').value);const w=parseInt(document.getElementById('weekJumpWeek').value);if(!y||!w||w<1||w>53){alert('请输入有效的年份和周数（1-53）');return}const jan4=new Date(y,0,4);const jan4Day=jan4.getDay()||7;const week1Mon=new Date(jan4);week1Mon.setDate(jan4.getDate()-jan4Day+1);week1Mon.setHours(0,0,0,0);currentWeekStart=new Date(week1Mon);currentWeekStart.setDate(week1Mon.getDate()+(w-1)*7);document.getElementById('weekJumpYear').value='';document.getElementById('weekJumpWeek').value='';updateWeekLabel();loadTasks();}
+
+function getFilterParams() {
+    const params = new URLSearchParams();
+    document.querySelectorAll('.col-filter').forEach(el => { const v = el.value.trim(); if (v) params.append(el.dataset.filter, v); });
+    return params.toString();
+}
+
+function loadTasks() {
+    let url = `/maintenance/tasks-data/?sort=${sortCol}&order=${sortDir}&week_start=${getWeekStartStr()}`;
+    const filters = getFilterParams(); if (filters) url += '&' + filters;
+    fetch(url).then(r => r.json()).then(data => { tasksData = data; renderTasks(); });
+}
+
+function debounceFilter() { if (filterTimer) clearTimeout(filterTimer); filterTimer = setTimeout(loadTasks, 400); }
+
+function sortTasks(col) {
+    if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortCol = col; sortDir = 'asc'; }
+    document.querySelectorAll('thead tr:first-child .sortable').forEach(th => {
+        th.textContent = th.textContent.replace(' ↕','').replace(' ↑','').replace(' ↓','') + ' ↕';
+        if (th.dataset.sort === sortCol) th.textContent = th.textContent.replace(' ↕','') + (sortDir==='asc'?' ↑':' ↓');
+    });
+    loadTasks();
+}
+
+function renderTasks() {
+    const s = (document.getElementById('searchInput').value || '').toLowerCase();
+    const filtered = tasksData.filter(t =>
+        !s || (t.equipment||'').toLowerCase().includes(s) || (t.workshop||'').toLowerCase().includes(s) ||
+        (t.line||'').toLowerCase().includes(s) || (t.status||'').toLowerCase().includes(s) ||
+        (t.assigned||'').toLowerCase().includes(s)
+    );
+    const tb = document.getElementById('taskBody');
+    if (!filtered.length) { tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#999;">暂无保养任务</td></tr>'; document.getElementById('taskCount').textContent=''; return; }
+    const stC={'pending':'#FFA726','in_progress':'#42A5F5','done':'#66BB6A','disabled':'#9E9E9E'};
+    tb.innerHTML = filtered.map(t => `<tr>
+        <td>${t.date}</td><td>${t.workshop||''}</td><td>${t.line||''}</td><td>${t.equipment||''}</td>
+        <td>${t.progress||'0%'} <span class="badge" style="background:${stC[t.status_raw]||'#999'}">${t.status}</span></td>
+        <td>${t.assigned||''}</td><td><a href="/maintenance/${t.id}/" class="btn btn-sm">查看</a></td>
+    </tr>`).join('');
+    document.getElementById('taskCount').textContent = `共 ${filtered.length} 条任务`;
+}
+
+function toggleTemplate(btn, id) {
+    if (!confirm('确定切换模板状态？')) return;
+    fetch(`/maintenance/template/${id}/toggle/`, {method:'POST',headers:{'X-CSRFToken':getCsrf()}})
+        .then(r => r.json()).then(data => {
+            const row = btn.closest('tr');
+            const badge = row.querySelector('.badge');
+            const tglBtn = row.querySelector('button[onclick*="toggleTemplate"]');
+            if (data.is_active) {
+                badge.style.background = '#4CAF50'; badge.textContent = '启用';
+                tglBtn.textContent = '停用';
+            } else {
+                badge.style.background = '#9E9E9E'; badge.textContent = '停用';
+                tglBtn.textContent = '启用';
+            }
+            loadTasks();
+        });
+}
+function deleteTemplate(btn, id) {
+    if (!confirm('确定删除该模板及其所有任务？')) return;
+    fetch(`/maintenance/template/${id}/delete/`, {method:'POST',headers:{'X-CSRFToken':getCsrf()}})
+        .then(r => { if (r.ok) { btn.closest('tr').remove(); loadTasks(); } });
+}
+function getCsrf() { return document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || ''; }
+
+document.addEventListener('DOMContentLoaded', () => { updateWeekLabel(); loadTasks(); });
+</script>
+{% endblock %}

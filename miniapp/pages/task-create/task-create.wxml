@@ -1,0 +1,199 @@
+<view class="create-page">
+  <view class="page-header">
+    <view class="page-title">发起{{typeTitle}}</view>
+    <view class="page-sub">请选择车间、产线并填写任务内容，{{L.checklist}}支持逐行新增</view>
+  </view>
+
+  <view class="form-card">
+    <picker mode="selector" range="{{factoryNames}}" value="{{factoryIndex}}" bindchange="onFactoryChange">
+      <view class="form-row">
+        <view class="form-label">{{L["工厂"]}}</view>
+        <view class="form-value">{{factoryIndex >= 0 ? factoryNames[factoryIndex] : '{{L["请选择工厂"]}}'}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+
+    <picker mode="selector" range="{{workshopNames}}" value="{{workshopIndex}}" bindchange="onWorkshopChange" disabled="{{workshopNames.length === 0}}">
+      <view class="form-row">
+        <view class="form-label">{{L["车间"]}}</view>
+        <view class="form-value">{{workshopIndex >= 0 ? workshopNames[workshopIndex] : (type === 'gamba' ? '请选择车间（可选全部车间）' : '请选择车间')}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+
+    <picker mode="selector" range="{{lineNames}}" value="{{lineIndex}}" bindchange="onLineChange" disabled="{{lineNames.length === 0}}">
+      <view class="form-row">
+        <view class="form-label">{{L["产线"]}}</view>
+        <view class="form-value">{{lineIndex >= 0 ? lineNames[lineIndex] : (type === 'gamba' ? '可选择全部产线' : '请选择产线')}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+
+    <picker wx:if="{{type === 'maintenance' || type === 'inspection' || type === 'repair'}}" mode="selector" range="{{equipmentNames}}" value="{{equipmentIndex}}" bindchange="onEquipmentChange" disabled="{{equipmentNames.length === 0}}">
+      <view class="form-row">
+        <view class="form-label">{{L["设备"]}}</view>
+        <view class="form-value">{{equipmentIndex >= 0 ? equipmentNames[equipmentIndex] : '{{L["请选择设备"]}}'}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+
+    <picker mode="selector" range="{{groupNames}}" value="{{groupIndex}}" bindchange="onGroupChange">
+      <view class="form-row">
+        <view class="form-label">{{L.assigneeGroup}}</view>
+        <view class="form-value">{{groupNames[groupIndex] || '不指定用户组'}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+
+    <picker mode="selector" range="{{userNames}}" value="{{userIndex}}" bindchange="onUserChange">
+      <view class="form-row">
+        <view class="form-label">{{L.suggestedAssignee}}</view>
+        <view class="form-value">{{userNames[userIndex] || '不指定{{L.suggestedAssignee}}'}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+  </view>
+
+  <view class="form-card">
+    <block wx:if="{{type === 'production'}}">
+      <picker mode="date" value="{{form.date}}" bindchange="onDateChange">
+        <view class="form-row">
+          <view class="form-label">{{L["生产日期"]}}</view>
+          <view class="form-value">{{form.date}}</view>
+          <view class="form-arrow">›</view>
+        </view>
+      </picker>
+      <view class="form-group">
+        <view class="form-label">{{L["产品名称"]}}</view>
+        <input class="form-input" value="{{form.product_name}}" data-field="product_name" bindinput="onFieldInput" placeholder="{{L['请输入产品名称']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["计划产量"]}}</view>
+        <input class="form-input" type="number" value="{{form.planned_quantity}}" data-field="planned_quantity" bindinput="onFieldInput" placeholder="{{L['请输入计划产量']}}" />
+      </view>
+    </block>
+
+    <block wx:if="{{type === 'repair'}}">
+      <view class="form-group">
+        <view class="form-label">{{L["故障现象"]}}</view>
+        <textarea class="form-textarea" value="{{form.fault_description}}" data-field="fault_description" bindinput="onFieldInput" placeholder="{{L['请描述故障现象']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["可能原因"]}}</view>
+        <textarea class="form-textarea" value="{{form.possible_cause}}" data-field="possible_cause" bindinput="onFieldInput" placeholder="{{L['可选']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["联系人"]}}</view>
+        <input class="form-input" value="{{form.contact_name}}" data-field="contact_name" bindinput="onFieldInput" placeholder="{{L['车间联系人']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["联系电话"]}}</view>
+        <input class="form-input" value="{{form.contact_phone}}" data-field="contact_phone" bindinput="onFieldInput" placeholder="{{L['可选']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["预计时长"]}}</view>
+        <input class="form-input" value="{{form.estimated_duration}}" data-field="estimated_duration" bindinput="onFieldInput" placeholder="{{L['例如：2小时']}}" />
+      </view>
+    </block>
+
+    <block wx:if="{{type === 'redcard'}}">
+      <view class="form-group">
+        <view class="form-label">{{L["问题描述"]}}</view>
+        <textarea class="form-textarea" value="{{form.problem_description}}" data-field="problem_description" bindinput="onFieldInput" placeholder="{{L['请描述红牌问题']}}" />
+      </view>
+    </block>
+
+    <block wx:if="{{type === 'gamba'}}">
+      <view class="form-group">
+        <view class="form-label">{{L["巡线主题"]}}</view>
+        <input class="form-input" value="{{form.title}}" data-field="title" bindinput="onFieldInput" placeholder="{{L['请输入巡线主题']}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["巡检路线"]}}</view>
+        <input class="form-input" value="{{form.route}}" data-field="route" bindinput="onFieldInput" placeholder="{{L['可选']}}" />
+      </view>
+    </block>
+
+    <block wx:if="{{type === 'maintenance' || type === 'inspection' || type === 'fives'}}">
+      <picker mode="date" value="{{form.start_date}}" bindchange="onStartDateChange">
+        <view class="form-row">
+          <view class="form-label">{{L["开始日期"]}}</view>
+          <view class="form-value">{{form.start_date}}</view>
+          <view class="form-arrow">›</view>
+        </view>
+      </picker>
+      <picker mode="date" value="{{form.end_date}}" bindchange="onEndDateChange">
+        <view class="form-row">
+          <view class="form-label">{{L["结束日期"]}}</view>
+          <view class="form-value">{{form.end_date || '可选'}}</view>
+          <view class="form-arrow">›</view>
+        </view>
+      </picker>
+      <picker mode="selector" range="{{frequencies}}" value="{{frequencyIndex}}" bindchange="onFrequencyChange">
+        <view class="form-row">
+          <view class="form-label">{{L["频率"]}}</view>
+          <view class="form-value">{{frequencies[frequencyIndex]}}</view>
+          <view class="form-arrow">›</view>
+        </view>
+      </picker>
+      <block wx:if="{{type === 'inspection' || type === 'fives'}}">
+        <picker mode="time" value="{{form.execution_time}}" bindchange="onTimeChange">
+          <view class="form-row">
+            <view class="form-label">{{L["执行时间"]}}</view>
+            <view class="form-value">{{form.execution_time}}</view>
+            <view class="form-arrow">›</view>
+          </view>
+        </picker>
+      </block>
+    </block>
+  </view>
+
+  <view class="form-card checklist-card">
+    <view class="card-head">
+      <view>
+        <view class="card-title">{{L.checklist}}</view>
+        <view class="card-sub">{{L.checklistCols}}</view>
+      </view>
+      <view class="add-row-btn" bindtap="addChecklistRow">{{L.addRow}}</view>
+    </view>
+    <view class="checklist-table">
+      <view class="checklist-head">
+        <view class="col-index">#</view>
+        <view class="col-content">{{L["内容"]}}</view>
+        <view class="col-standard">{{L["标准"]}}</view>
+        <view class="col-result">{{L["结果"]}}</view>
+        <view class="col-op">{{L["操作"]}}</view>
+      </view>
+      <view wx:for="{{checklistRows}}" wx:key="_key" class="checklist-row">
+        <view class="col-index">{{index + 1}}</view>
+        <input class="cell-input col-content" value="{{item.content}}" data-index="{{index}}" data-field="content" bindinput="onChecklistInput" placeholder="{{L['输入内容']}}" />
+        <input class="cell-input col-standard" value="{{item.standard}}" data-index="{{index}}" data-field="standard" bindinput="onChecklistInput" placeholder="{{L['输入标准']}}" />
+        <picker class="col-result" mode="selector" range="{{resultOptions}}" value="{{item.resultIndex}}" data-index="{{index}}" bindchange="onChecklistResultChange">
+          <view class="result-value">{{item.resultLabel}}</view>
+        </picker>
+        <view class="col-op remove-row" data-index="{{index}}" bindtap="removeChecklistRow">{{L["删除"]}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="form-card media-card">
+    <view class="card-head">
+      <view>
+        <view class="card-title">{{L.photosVideos}}</view>
+        <view class="card-sub">{{L["最多 9 个，单个不超过 20MB"]}}</view>
+      </view>
+      <view class="add-row-btn" bindtap="chooseMedia">{{L.upload}}</view>
+    </view>
+    <view class="media-grid" wx:if="{{mediaFiles.length > 0}}">
+      <view wx:for="{{mediaFiles}}" wx:key="tempFilePath" class="media-item">
+        <image wx:if="{{item.type === 'image'}}" src="{{item.thumbPath}}" mode="aspectFill" class="media-thumb" />
+        <view wx:else class="media-thumb video-thumb">{{L["▶ 视频"]}}</view>
+        <view class="media-remove" data-index="{{index}}" bindtap="removeMedia">×</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">
+    {{submitting ? '正在创建...' : '{{L.submitTask}}'}}
+  </view>
+</view>

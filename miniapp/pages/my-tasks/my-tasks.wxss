@@ -1,0 +1,59 @@
+/* 我的任务页：通用卡片、列表、标签样式在 app.wxss 中定义 */
+.page {
+  padding-bottom: 20px;
+}
+
+.type-tabs {
+  display: flex;
+  white-space: nowrap;
+  padding: 10px 12px 0;
+  background: #fff;
+  border-bottom: 1px solid #e1edf6;
+}
+
+.type-tab {
+  display: inline-block;
+  padding: 8px 14px 9px;
+  margin-right: 3px;
+  border: 1px solid #dce8f2;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #f7fbff, #edf5fc);
+  color: #5d7080;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #dce8f2;
+}
+
+.type-tab.active {
+  background: linear-gradient(180deg, #3b8fd4, #2b7fc4);
+  color: #fff;
+  border-color: #2b7fc4;
+  box-shadow: 0 4px 8px rgba(43, 127, 196, 0.22);
+}
+
+.team-meta {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #5d7080;
+}
+
+.team-suggested {
+  color: #2b7fc4;
+}
+
+.mini-action-btn {
+  margin: 6px 0 0 0;
+  padding: 0 10px;
+  line-height: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #2b7fc4;
+  color: #fff;
+  font-size: 11px;
+  border: none;
+}
+
+.mini-action-btn::after {
+  border: none;
+}

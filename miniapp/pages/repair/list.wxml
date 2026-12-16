@@ -1,0 +1,23 @@
+<view class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["🛠 维修任务"]}}</view></view>
+    <view class="card-body" style="padding:0;">
+      <view wx:if="{{!loading && items.length === 0}}" class="empty">{{L["暂无数据"]}}</view>
+      <block wx:for="{{items}}" wx:key="id">
+        <view class="list-item" data-id="{{item.id}}" bindtap="goDetail">
+          <view class="list-item-content">
+            <view class="list-item-title">{{item.fault_description}}</view>
+            <view class="list-item-desc">{{item.equipment_name}} · {{item.workshop_name}} · {{item.date}}</view>
+          </view>
+          <view class="list-item-extra">
+            <text class="badge badge-{{item.status === 'passed' || item.status === 'resolved' ? 'done' : item.status === 'pending' ? 'pending' : 'progress'}}">{{item.status_label}}</text>
+            <view wx:if="{{item.estimated_duration}}" style="font-size:10px;color:#999;">预计 {{item.estimated_duration}}</view>
+            <view wx:if="{{item.total_repair_time}}" style="font-size:10px;color:#999;">{{item.total_repair_time}}</view>
+          </view>
+        </view>
+      </block>
+      <view class="loading" wx:if="{{loading}}">{{L["加载中..."]}}</view>
+      <view wx:if="{{hasMore && !loading}}" class="loading" bindtap="loadMore">{{L["加载更多..."]}}</view>
+    </view>
+  </view>
+</view>

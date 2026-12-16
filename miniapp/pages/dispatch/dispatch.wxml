@@ -1,0 +1,25 @@
+<view class="dispatch-page">
+  <view class="page-header">
+    <view class="page-title">{{L["新发起任务"]}}</view>
+    <view class="page-sub">任务类型 * · 当前账号：{{username || '未登录'}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">{{L["正在读取权限..."]}}</view>
+
+  <block wx:else>
+    <view wx:if="{{types.length === 0}}" class="empty">
+      {{L["当前账号没有可创建任务的权限，请联系管理员。"]}}
+    </view>
+
+    <view wx:for="{{types}}" wx:key="type" class="type-card" bindtap="openType" data-type="{{item.type}}">
+      <view class="type-icon">{{item.icon}}</view>
+      <view class="type-content">
+        <view class="type-title">{{item.title}}</view>
+        <view class="type-desc">{{item.desc}}</view>
+      </view>
+      <view class="type-arrow">›</view>
+    </view>
+
+    <view class="tip">{{L["页面仅显示当前权限组允许创建的任务类型。"]}}</view>
+  </block>
+</view>

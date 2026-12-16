@@ -1,0 +1,190 @@
+<view class="container">
+  <!-- 设备档案级联查询 -->
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["🔍 单个设备档案查询"]}}</view></view>
+    <view class="card-body">
+      <view class="form-group">
+        <view class="form-label">{{L["工厂"]}}</view>
+        <picker mode="selector" range="{{factories}}" range-key="name" bindchange="selectFactory">
+          <view class="form-select">{{factories[selectedFactoryIdx] ? factories[selectedFactoryIdx].name : '请选择工厂'}}</view>
+        </picker>
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["车间"]}}</view>
+        <picker mode="selector" range="{{workshops}}" range-key="name" bindchange="selectWorkshop">
+          <view class="form-select">{{workshops[selectedWorkshopIdx] ? workshops[selectedWorkshopIdx].name : '请选择车间'}}</view>
+        </picker>
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["产线"]}}</view>
+        <picker mode="selector" range="{{lines}}" range-key="name" bindchange="selectLine">
+          <view class="form-select">{{lines[selectedLineIdx] ? lines[selectedLineIdx].name : '请选择产线'}}</view>
+        </picker>
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L["设备"]}}</view>
+        <picker mode="selector" range="{{equipment}}" range-key="name" bindchange="selectEquipment">
+          <view class="form-select">{{equipment[selectedEquipmentIdx] ? equipment[selectedEquipmentIdx].name : '请选择设备'}}</view>
+        </picker>
+      </view>
+      <view class="btn btn-primary btn-block" bindtap="viewProfile">{{L["查看档案"]}}</view>
+    </view>
+  </view>
+
+  <!-- 设备档案详情 -->
+  <view wx:if="{{showProfile && profile}}" class="card">
+    <view class="card-header">
+      <view class="card-title">{{L["📋 单个设备档案查看"]}}</view>
+      <view bindtap="hideProfile" style="color:#999;">{{L["✕ 关闭"]}}</view>
+    </view>
+    <view class="card-body">
+      <view class="info-grid">
+        <view class="info-item"><text class="info-label">{{L["设备"]}}</text><view class="info-value">{{profile.equipment.name}} ({{profile.equipment.code}})</view></view>
+        <view class="info-item"><text class="info-label">{{L["型号"]}}</text><view class="info-value">{{profile.equipment.model || '-'}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["车间"]}}</text><view class="info-value">{{profile.equipment.workshop}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["产线"]}}</text><view class="info-value">{{profile.equipment.line}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["供应商"]}}</text><view class="info-value">{{profile.equipment.supplier || '-'}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["购买日期"]}}</text><view class="info-value">{{profile.equipment.purchase_date || '-'}}</view></view>
+      </view>
+
+      <!-- 标签页 -->
+      <view class="tabs" style="margin-top:12px;">
+        <view class="tab-item {{profileTab === 'maintenance' ? 'active' : ''}}" data-tab="maintenance" bindtap="switchProfileTab">{{L["保养"]}}</view>
+        <view class="tab-item {{profileTab === 'inspection' ? 'active' : ''}}" data-tab="inspection" bindtap="switchProfileTab">{{L["点检"]}}</view>
+        <view class="tab-item {{profileTab === 'repair' ? 'active' : ''}}" data-tab="repair" bindtap="switchProfileTab">{{L["维修"]}}</view>
+      </view>
+
+      <view wx:if="{{profileTab === 'maintenance'}}">
+        <view wx:if="{{profile.maintenance_tasks.length === 0}}" class="empty">{{L["暂无保养记录"]}}</view>
+        <block wx:for="{{profile.maintenance_tasks}}" wx:key="id">
+          <view style="padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px;">
+            <text>{{item.date}} · {{item.label}}</text>
+            <text wx:if="{{item.assigned_name}}" style="color:#999;margin-left:8px;">{{item.assigned_name}}</text>
+          </view>
+        </block>
+      </view>
+      <view wx:elif="{{profileTab === 'inspection'}}">
+        <view wx:if="{{profile.inspection_tasks.length === 0}}" class="empty">{{L["暂无点检记录"]}}</view>
+        <block wx:for="{{profile.inspection_tasks}}" wx:key="id">
+          <view style="padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px;">
+            <text>{{item.date}} · {{item.label}}</text>
+            <text wx:if="{{item.assigned_name}}" style="color:#999;margin-left:8px;">{{item.assigned_name}}</text>
+          </view>
+        </block>
+      </view>
+      <view wx:else>
+        <view wx:if="{{profile.repair_tasks.length === 0}}" class="empty">{{L["暂无维修记录"]}}</view>
+        <block wx:for="{{profile.repair_tasks}}" wx:key="id">
+          <view style="padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px;">
+            <text>{{item.date}} · {{item.label}}</text>
+            <text wx:if="{{item.assigned_name}}" style="color:#999;margin-left:8px;">{{item.assigned_name}}</text>
+            <view wx:if="{{item.description}}" style="font-size:12px;color:#999;margin-top:2px;">{{item.description}}</view>
+          </view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <!-- 统计周期 -->
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["📊 工厂数据统计"]}}</view></view>
+    <view class="card-body">
+      <view class="form-group">
+        <view class="form-label">{{L["统计周期"]}}</view>
+        <picker mode="selector" range="{{periodOpts}}" value="{{periodIdx}}" bindchange="selectPeriod">
+          <view class="form-select">{{periodOpts[periodIdx]}}</view>
+        </picker>
+      </view>
+
+      <!-- 按车间故障统计 -->
+      <view class="card" style="box-shadow:none;border:1px solid #f0f0f0;margin-bottom:8px;">
+        <view class="card-header" style="padding:8px 12px;"><view style="font-size:13px;font-weight:600;">{{L["按车间故障统计"]}}</view></view>
+        <view class="card-body" style="padding:8px 12px;">
+          <view wx:if="{{stats && stats.fault_stats.workshops.length === 0}}" class="empty">{{L["暂无数据"]}}</view>
+          <block wx:for="{{stats.fault_stats.workshops}}" wx:key="id">
+            <view style="display:flex;align-items:center;padding:6px 0;border-bottom:1px solid #f5f5f5;" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="drillWorkshop">
+              <text style="flex:1;font-size:13px;">{{item.name}}</text>
+              <view style="display:flex;align-items:center;">
+                <view style="height:14px;background:#1890ff;border-radius:7px;" style="width:{{item.count * 4}}px;"></view>
+                <text style="margin-left:6px;font-weight:600;font-size:13px;min-width:24px;text-align:right;">{{item.count}}</text>
+              </view>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- Top5 故障类型 -->
+      <view class="card" style="box-shadow:none;border:1px solid #f0f0f0;margin-bottom:8px;">
+        <view class="card-header" style="padding:8px 12px;"><view style="font-size:13px;font-weight:600;">{{L["Top5 故障类型"]}}</view></view>
+        <view class="card-body" style="padding:8px 12px;">
+          <block wx:for="{{stats.top5_faults}}" wx:key="name">
+            <view style="padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px;display:flex;justify-content:space-between;">
+              <text style="flex:1;">{{index+1}}. {{item.name}}</text>
+              <text style="min-width:24px;text-align:right;font-weight:600;">{{item.count}}</text>
+            </view>
+          </block>
+        </view>
+      </view>
+
+      <!-- 红牌 Top3 -->
+      <view class="card" style="box-shadow:none;border:1px solid #f0f0f0;margin-bottom:8px;">
+        <view class="card-header" style="padding:8px 12px;"><view style="font-size:13px;font-weight:600;">{{L["红牌 Top3 区域"]}}</view></view>
+        <view class="card-body" style="padding:8px 12px;">
+          <block wx:for="{{stats.redcard_top3}}" wx:key="line_id">
+            <view style="padding:6px 0;display:flex;align-items:center;border-bottom:1px solid #f5f5f5;" data-line-id="{{item.line_id}}" data-name="{{item.name}}" bindtap="drillRedcard">
+              <text style="flex:1;font-size:13px;">{{index+1}}. {{item.name}}</text>
+              <view style="height:14px;background:#f5222d;border-radius:7px;" style="width:{{item.count * 8}}px;"></view>
+              <text style="margin-left:6px;font-weight:600;font-size:13px;">{{item.count}}</text>
+            </view>
+          </block>
+          <view wx:if="{{!stats || !stats.redcard_top3 || stats.redcard_top3.length === 0}}" class="empty">{{L["暂无数据"]}}</view>
+        </view>
+      </view>
+
+      <!-- 维修工程师档案：仅维修班长/管理员可见 -->
+      <view wx:if="{{canViewEngineer}}" class="card" style="box-shadow:none;border:1px solid #f0f0f0;">
+        <view class="card-header" style="padding:8px 12px;"><view style="font-size:13px;font-weight:600;">{{L["维修工程师档案"]}}</view></view>
+        <view class="card-body" style="padding:8px 12px;">
+          <view wx:if="{{!stats || !stats.engineer_performance || stats.engineer_performance.length === 0}}" class="empty">{{L["暂无数据"]}}</view>
+          <block wx:else>
+            <view class="perf-head">
+              <view class="perf-name">{{L["工程师"]}}</view>
+              <view class="perf-cell">{{L["工时(h)"]}}</view>
+              <view class="perf-cell">{{L["设备数"]}}</view>
+              <view class="perf-cell">{{L["评分"]}}</view>
+            </view>
+            <view wx:for="{{stats.engineer_performance}}" wx:key="name" class="perf-row">
+              <view class="perf-name">{{item.name}}</view>
+              <view class="perf-cell">{{item.total_time}}</view>
+              <view class="perf-cell">{{item.equipment_count}}</view>
+              <view class="perf-cell">{{item.avg_score}}</view>
+            </view>
+          </block>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 下钻明细面板 -->
+  <view wx:if="{{showBreakdown}}" class="card">
+    <view class="card-header">
+      <view class="card-title">{{breakdownTitle}}</view>
+      <view bindtap="backBreakdown" style="color:#1890ff;font-size:13px;">{{L["← 返回"]}}</view>
+    </view>
+    <view class="card-body" style="padding:8px 12px;">
+      <view wx:if="{{breakdownData.length === 0}}" class="empty">{{L["暂无数据"]}}</view>
+      <block wx:for="{{breakdownData}}" wx:key="id">
+        <view style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px;"
+              wx:if="{{breakdownType !== 'redcard'}}"
+              data-id="{{item.id}}" data-name="{{item.name}}" bindtap="drillLine">
+          <text>{{item.name}}</text>
+          <text style="font-weight:600;">{{item.count}}</text>
+        </view>
+        <view style="padding:8px 0;border-bottom:1px solid #f5f5f5;" wx:else>
+          <view style="font-size:13px;margin-bottom:2px;">{{item.problem_description}}</view>
+          <view style="font-size:11px;color:#999;">整改：{{item.resolution_detail || '-'}} · {{item.date}}</view>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>

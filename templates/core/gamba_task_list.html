@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>巡线任务 <span class="page-subtitle">Gemba Walk · 走动管理</span></h1>
+    {% if can_create %}<a href="{% url 'gamba_task_create' %}" class="btn btn-primary">+ 新建巡线</a>{% endif %}
+</div>
+
+<div class="stat-row">
+    <div class="stat-card"><div class="stat-label">本周巡线</div><div class="stat-value" id="statTotal">0</div></div>
+    <div class="stat-card"><div class="stat-label">进行中</div><div class="stat-value accent" id="statDoing">0</div></div>
+    <div class="stat-card"><div class="stat-label">待整改问题</div><div class="stat-value warning" id="statFindings">0</div></div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>巡线任务列表</h3>
+        <input type="text" id="keyword" class="form-control" style="width:220px" placeholder="搜索主题 / 路线..." oninput="loadTasks()">
+    </div>
+    <div class="week-navbar">
+        <button class="btn btn-sm" onclick="changeWeek(-1)">◀ 上一周</button>
+        <span id="weekLabel" class="week-label"></span>
+        <button class="btn btn-sm" onclick="changeWeek(1)">下一周 ▶</button>
+        <select id="statusFilter" class="form-control" style="width:140px" onchange="loadTasks()">
+            <option value="">全部状态</option>
+            <option value="pending">待执行</option>
+            <option value="in_progress">进行中</option>
+            <option value="done">已完成</option>
+        </select>
+    </div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr>
+                <th>日期</th><th>主题</th><th>车间 / 产线</th><th>路线</th>
+                <th>负责人</th><th>问题数</th><th>状态</th><th>操作</th>
+            </tr></thead>
+            <tbody id="taskBody"><tr><td colspan="8" class="empty-cell">加载中...</td></tr></tbody>
+        </table>
+        <div id="taskCount" class="table-count"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentWeekStart = getMonday(new Date());
+function getMonday(d){const x=new Date(d);const day=x.getDay()||7;x.setDate(x.getDate()-day+1);x.setHours(0,0,0,0);return x;}
+function getWeekStartStr(){return currentWeekStart.toISOString().slice(0,10);}
+function updateWeekLabel(){
+  const end=new Date(currentWeekStart); end.setDate(end.getDate()+6);
+  document.getElementById('weekLabel').textContent =
+    currentWeekStart.getFullYear()+'/'+(currentWeekStart.getMonth()+1)+'/'+currentWeekStart.getDate()+' - '+
+    (end.getMonth()+1)+'/'+end.getDate();
+}
+function changeWeek(delta){currentWeekStart.setDate(currentWeekStart.getDate()+delta*7);updateWeekLabel();loadTasks();}
+function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function loadTasks(){
+  const p=new URLSearchParams({week_start:getWeekStartStr()});
+  const s=document.getElementById('statusFilter').value; if(s)p.append('filter_status',s);
+  const k=document.getElementById('keyword').value.trim(); if(k)p.append('filter_keyword',k);
+  fetch(`/gamba/tasks-data/?${p}`).then(r=>r.json()).then(data=>{
+    document.getElementById('statTotal').textContent=data.length;
+    document.getElementById('statDoing').textContent=data.filter(t=>t.status_raw==='in_progress').length;
+    document.getElementById('statFindings').textContent=data.reduce((s,t)=>s+(t.open_findings||0),0);
+    const body=document.getElementById('taskBody');
+    if(!data.length){body.innerHTML='<tr><td colspan="8" class="empty-cell">本周暂无巡线任务</td></tr>';}
+    else{
+      body.innerHTML=data.map(t=>`<tr>
+        <td>${esc(t.date)}</td><td><a href="/gamba/${t.id}/">${esc(t.title)}</a></td>
+        <td>${esc(t.workshop)}${t.line?' / '+esc(t.line):''}</td><td>${esc(t.route)||'-'}</td>
+        <td>${esc(t.assigned)||'-'}</td><td>${t.finding_count} (待整改 ${t.open_findings})</td>
+        <td><span class="badge badge-${t.status_raw}">${esc(t.status)}</span></td>
+        <td><a href="/gamba/${t.id}/" class="btn btn-sm">查看</a></td></tr>`).join('');
+    }
+    document.getElementById('taskCount').textContent=`共 ${data.length} 条`;
+  });
+}
+updateWeekLabel(); loadTasks();
+</script>
+{% endblock %}

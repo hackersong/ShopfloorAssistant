@@ -1,0 +1,22 @@
+<view class="login-page">
+  <view class="login-logo">
+    <text class="logo-icon">🏭</text>
+    <text class="logo-text">{{L["车间助手"]}}</text>
+  </view>
+  
+  <view class="login-form">
+    <view class="form-group">
+      <view class="form-label">{{L["用户名"]}}</view>
+      <input class="form-input" placeholder="{{L['请输入用户名']}}" value="{{username}}" bindinput="inputUsername" />
+    </view>
+    <view class="form-group">
+      <view class="form-label">{{L["密码"]}}</view>
+      <input class="form-input" placeholder="{{L['请输入密码']}}" type="password" value="{{password}}" bindinput="inputPassword" />
+    </view>
+    <view class="btn btn-primary btn-block" bindtap="handleLogin">
+      {{loading ? (L.loading || '加载中...') : L['登 录']}}
+    </view>
+  </view>
+  
+  <view class="login-footer">{{L["首次使用请联系管理员创建账号"]}}</view>
+</view>

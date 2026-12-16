@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'core/_task_checklist_view.html' %}
+<div class="page-header">
+    <h1>🏭 生产任务详情</h1>
+    <div>
+        <a href="{% url 'production_task_list' %}" class="btn">← 返回列表</a>
+    </div>
+</div>
+
+<!-- 附件 -->
+<div class="card" style="margin-bottom:15px;">
+    <div class="card-header"><h4>📎 附件</h4></div>
+    <div class="card-body">
+        <div id="attachments">
+            {% for att in task.attachments.all %}
+            <span class="attachment-tag"><a href="{{ att.file.url }}">{{ att.filename }}</a> <a href="#" onclick="delAtt({{att.id}});return false;" title="删除">×</a></span>
+            {% empty %}<span style="color:#999;">无附件</span>{% endfor %}
+        </div>
+        <form id="uploadForm" enctype="multipart/form-data" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+            {% csrf_token %}
+            <input type="file" name="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" required>
+            <button type="submit" class="btn btn-sm">上传</button>
+        </form>
+    </div>
+</div>
+
+<!-- 任务基本信息 -->
+<div class="card" style="margin-bottom:15px;">
+    <div class="card-header"><h4>📋 任务信息</h4></div>
+    <div class="card-body">
+        <table class="data-table detail-table">
+            <tr><td style="width:120px;">任务日期</td><td>{{ task.date }}</td></tr>
+            <tr><td>计划产品</td><td>{{ task.product_name }}</td></tr>
+            <tr><td>计划产量</td><td>{{ task.planned_quantity }}</td></tr>
+            <tr><td>车间</td><td>{{ task.workshop.name }}</td></tr>
+            <tr><td>产线</td><td>{{ task.production_line.name }}</td></tr>
+            <tr><td>接单人</td><td>{{ task.assigned_to|default:"-" }}</td></tr>
+            <tr><td>状态</td><td><span class="badge" id="statusBadge">{{ task.get_status_display }}</span></td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- 反馈实际产量 -->
+{% if task.status == 'pending' or task.status == 'in_progress' %}
+<div class="card" style="margin-bottom:15px;border-left:4px solid #4CAF50;">
+    <div class="card-header"><h4>📝 生产反馈</h4></div>
+    <div class="card-body">
+        <form method="POST" id="feedbackForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="feedback">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>实际产量 <span style="color:red;">*</span></label>
+                    <input type="number" name="actual_quantity" class="form-control" value="{{ task.actual_quantity|default:'' }}" required min="0">
+                </div>
+                <div class="form-group">
+                    <label>实际产品名（如有调整）</label>
+                    <input type="text" name="actual_product_name" class="form-control" value="{{ task.actual_product_name|default:'' }}" placeholder="如不同于计划产品">
+                </div>
+                <div class="form-group">
+                    <label>实际产线（如调整）</label>
+                    <select name="actual_production_line" class="form-control">
+                        <option value="">不变更</option>
+                        {% for pl in task.workshop.productionline_set.all %}
+                        <option value="{{ pl.id }}" {% if task.actual_production_line == pl.name %}selected{% endif %}>{{ pl.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:10px;">
+                <button type="submit" class="btn btn-primary">✅ 完成反馈</button>
+                {% if task.status == 'pending' %}
+                <button type="button" class="btn btn-info" onclick="startTask()">▶ 开始生产</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{% elif task.status == 'done' %}
+<div class="card" style="margin-bottom:15px;border-left:4px solid #66BB6A;">
+    <div class="card-header"><h4>✅ 生产反馈结果</h4></div>
+    <div class="card-body">
+        <table class="data-table detail-table">
+            <tr><td style="width:120px;">实际产量</td><td><strong>{{ task.actual_quantity|default:"-" }}</strong></td></tr>
+            <tr><td>实际产品</td><td>{{ task.actual_product_name|default:task.product_name }}</td></tr>
+            <tr><td>实际产线</td><td>{{ task.actual_production_line|default:task.production_line.name }}</td></tr>
+            <tr><td>反馈时间</td><td>{{ task.feedback_time|default:"-" }}</td></tr>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCsrf() { return document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || ''; }
+
+function startTask() {
+    if (!confirm('确定开始生产？')) return;
+    let fd = new FormData();
+    fd.append('action', 'start');
+    fd.append('csrfmiddlewaretoken', getCsrf());
+    fetch(window.location.href, {method:'POST', body:fd}).then(() => location.reload());
+}
+
+// 上传附件
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    let fd = new FormData(this);
+    fetch(window.location.href + '?upload=1', {method:'POST', body:fd})
+        .then(() => location.reload());
+});
+
+function delAtt(id) {
+    if (!confirm('删除附件？')) return;
+    fetch(`/attachment/${id}/delete/`, {method:'POST',headers:{'X-CSRFToken':getCsrf()}}).then(() => location.reload());
+}
+</script>
+{% endblock %}

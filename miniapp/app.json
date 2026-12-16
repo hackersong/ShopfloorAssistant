@@ -1,0 +1,74 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/home/home",
+    "pages/my-created-tasks/my-created-tasks",
+    "pages/dispatch/dispatch",
+    "pages/task-create/task-create",
+    "pages/handover/handover",
+    "pages/my-tasks/my-tasks",
+    "pages/production/list",
+    "pages/production/detail",
+    "pages/maintenance/list",
+    "pages/maintenance/detail",
+    "pages/inspection/list",
+    "pages/inspection/detail",
+    "pages/repair/list",
+    "pages/repair/detail",
+    "pages/fives/list",
+    "pages/fives/detail",
+    "pages/redcard/list",
+    "pages/redcard/detail",
+    "pages/gamba/list",
+    "pages/gamba/detail",
+    "pages/notifications/notifications",
+    "pages/data-review/data-review",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#2B7FC4",
+    "navigationBarTitleText": "车间助手",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F3F8FC"
+  },
+  "tabBar": {
+    "color": "#70889A",
+    "selectedColor": "#2B7FC4",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/my-tasks/my-tasks",
+        "text": "我收的任务",
+        "iconPath": "images/tab_tasks.png",
+        "selectedIconPath": "images/tab_tasks_active.png"
+      },
+      {
+        "pagePath": "pages/my-created-tasks/my-created-tasks",
+        "text": "我发的任务",
+        "iconPath": "images/tab_created.png",
+        "selectedIconPath": "images/tab_created_active.png"
+      },
+      {
+        "pagePath": "pages/dispatch/dispatch",
+        "text": "发起新任务",
+        "iconPath": "images/tab_create.png",
+        "selectedIconPath": "images/tab_create_active.png"
+      },
+      {
+        "pagePath": "pages/data-review/data-review",
+        "text": "档案",
+        "iconPath": "images/tab_stats.png",
+        "selectedIconPath": "images/tab_stats_active.png"
+      },
+      {
+        "pagePath": "pages/admin/admin",
+        "text": "我的",
+        "iconPath": "images/tab_mine.png",
+        "selectedIconPath": "images/tab_mine_active.png"
+      }
+    ]
+  },
+  "usingComponents": {}
+}

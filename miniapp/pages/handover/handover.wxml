@@ -1,0 +1,42 @@
+<view class="handover-page">
+  <view class="form-card">
+    <view class="card-title">{{L["新增交接记录"]}}</view>
+    <picker mode="selector" range="{{shifts}}" value="{{shiftIndex}}" bindchange="onShiftChange">
+      <view class="form-row">
+        <view class="form-label">{{L["班次"]}}</view>
+        <view class="form-value">{{shifts[shiftIndex]}}</view>
+        <view class="form-arrow">›</view>
+      </view>
+    </picker>
+    <view class="form-group">
+      <view class="form-label">{{L["产线/区域"]}}</view>
+      <input class="form-input" value="{{line}}" data-field="line" bindinput="onFieldInput" placeholder="{{L['例如：注塑5车间 PPR2']}}" />
+    </view>
+    <view class="form-group">
+      <view class="form-label">{{L["交接事项"]}}</view>
+      <textarea class="form-textarea" value="{{handoverItems}}" data-field="handoverItems" bindinput="onFieldInput" placeholder="{{L['记录本班完成情况、设备状态等']}}" />
+    </view>
+    <view class="form-group">
+      <view class="form-label">{{L["待跟进事项"]}}</view>
+      <textarea class="form-textarea" value="{{pendingItems}}" data-field="pendingItems" bindinput="onFieldInput" placeholder="{{L['记录需要下一班继续处理的事项']}}" />
+    </view>
+    <view class="submit-btn" bindtap="submit">{{L["保存交接记录"]}}</view>
+  </view>
+
+  <view class="list-card">
+    <view class="list-header">
+      <view class="card-title">{{L["历史交接"]}}</view>
+      <view wx:if="{{records.length > 0}}" class="clear-btn" bindtap="clearRecords">{{L["清空"]}}</view>
+    </view>
+    <view wx:if="{{records.length === 0}}" class="empty">{{L["暂无交接记录"]}}</view>
+    <view wx:for="{{records}}" wx:key="id" class="record">
+      <view class="record-head">
+        <view class="record-shift">{{item.shift}}</view>
+        <view class="record-time">{{item.createdAt}}</view>
+      </view>
+      <view wx:if="{{item.line}}" class="record-line">{{L["产线/区域"]}}：{{item.line}}</view>
+      <view wx:if="{{item.handoverItems}}" class="record-content">交接：{{item.handoverItems}}</view>
+      <view wx:if="{{item.pendingItems}}" class="record-content pending">{{L["待跟进"]}}：{{item.pendingItems}}</view>
+    </view>
+  </view>
+</view>

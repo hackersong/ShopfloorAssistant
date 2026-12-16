@@ -1,0 +1,36 @@
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <h3>检查清单</h3>
+    <button type="button" class="btn btn-primary btn-sm" onclick="addTaskChecklistRow()">+ 新增行</button>
+  </div>
+  <div class="card-body">
+    <input type="hidden" name="checklist_items" id="taskChecklistInput" value="[]">
+    <table class="info-table">
+      <thead><tr><th style="width:40px;">#</th><th>内容</th><th>标准</th><th style="width:120px;">结果</th><th style="width:70px;">操作</th></tr></thead>
+      <tbody id="taskChecklistBody"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+window.taskChecklistRows = [{content:'', standard:'', result:'pending'}];
+function syncTaskChecklist(){ document.getElementById('taskChecklistInput').value = JSON.stringify(window.taskChecklistRows); }
+function renderTaskChecklist(){
+  var tbody=document.getElementById('taskChecklistBody');
+  var rows=window.taskChecklistRows;
+  tbody.innerHTML = rows.map(function(r,i){ return '<tr>'+
+    '<td>'+(i+1)+'</td>'+
+    '<td><input class="form-control" value="'+(r.content||'').replace(/"/g,'&quot;')+'" onchange="taskChecklistRows['+i+'].content=this.value;syncTaskChecklist()"></td>'+
+    '<td><input class="form-control" value="'+(r.standard||'').replace(/"/g,'&quot;')+'" onchange="taskChecklistRows['+i+'].standard=this.value;syncTaskChecklist()"></td>'+
+    '<td><select class="form-control" onchange="taskChecklistRows['+i+'].result=this.value;syncTaskChecklist()">' +
+      '<option value="pending"'+(r.result==='pending'?' selected':'')+'>待检查</option>'+
+      '<option value="pass"'+(r.result==='pass'?' selected':'')+'>合格</option>'+
+      '<option value="fail"'+(r.result==='fail'?' selected':'')+'>不合格</option>'+
+      '<option value="na"'+(r.result==='na'?' selected':'')+'>不适用</option>'+
+    '</select></td>'+
+    '<td><button type="button" class="btn btn-sm btn-danger" onclick="taskChecklistRows.splice('+i+',1);renderTaskChecklist()">删除</button></td>'+
+  '</tr>'; }).join('');
+  syncTaskChecklist();
+}
+function addTaskChecklistRow(){ window.taskChecklistRows.push({content:'',standard:'',result:'pending'}); renderTaskChecklist(); }
+renderTaskChecklist();
+</script>

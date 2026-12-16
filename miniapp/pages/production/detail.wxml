@@ -1,0 +1,26 @@
+<view wx:if="{{task}}" class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["📦 生产任务详情"]}}</view></view>
+    <view class="card-body">
+      <view class="info-grid">
+        <view class="info-item"><text class="info-label">{{L["产品名称"]}}</text><view class="info-value">{{task.product_name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["状态"]}}</text><text class="badge badge-{{task.status === 'done' ? 'done' : task.status === 'in_progress' ? 'progress' : 'pending'}}">{{task.status_label}}</text></view>
+        <view class="info-item"><text class="info-label">{{L["车间"]}}</text><view class="info-value">{{task.workshop.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["产线"]}}</text><view class="info-value">{{task.line.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["计划产量"]}}</text><view class="info-value">{{task.planned_quantity}}件</view></view>
+        <view class="info-item"><text class="info-label">{{L["实际产量"]}}</text><view class="info-value">{{task.actual_quantity || '-'}}件</view></view>
+        <view class="info-item"><text class="info-label">{{L["日期"]}}</text><view class="info-value">{{task.date}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["负责人"]}}</text><view class="info-value">{{task.assigned_to.name}}</view></view>
+        <view wx:if="{{task.actual_product_name}}" class="info-item"><text class="info-label">{{L["实际产品"]}}</text><view class="info-value">{{task.actual_product_name}}</view></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="action-bar">
+    <view wx:if="{{task.status === 'pending'}}" class="btn btn-primary btn-sm" data-status="in_progress" bindtap="changeStatus">{{L["开始执行"]}}</view>
+    <view wx:if="{{task.status === 'in_progress'}}" class="btn btn-primary btn-sm" data-status="done" bindtap="changeStatus">{{L["完成"]}}</view>
+    <view wx:if="{{task.status === 'done'}}" style="color:#52c41a;text-align:center;flex:1;">{{L["任务已完成"]}}</view>
+  </view>
+</view>
+<view wx:else class="loading">{{L["加载中..."]}}</view>
+<include src="/pages/common/task-extras.wxml" />

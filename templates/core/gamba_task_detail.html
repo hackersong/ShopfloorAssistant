@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+  <h1>巡线工单 #{{ task.id }} <span class="page-subtitle">{{ task.title }}</span></h1>
+  <a href="{% url 'gamba_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>基本信息</h3><span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span></div>
+  <div class="card-body">
+    <table class="info-table">
+      <tr><th>巡线日期</th><td>{{ task.date|date:'Y-m-d H:i' }}</td><th>车间 / 产线</th><td>{% if task.all_workshops %}全部车间{% else %}{{ task.workshop.name }}{% endif %} {% if task.production_line %}/ {{ task.production_line.name }}{% endif %}</td></tr>
+      <tr><th>接单人</th><td>{{ task.assigned_to|default:'-' }}{% if task.suggested_assignee %}（建议：{{ task.suggested_assignee }}）{% endif %}</td><th>接单用户组</th><td>{{ task.assigned_group.name|default:'-' }}</td></tr>
+      <tr><th>巡线路线</th><td colspan="3">{{ task.route|default:'-' }}</td></tr>
+      <tr><th>创建人</th><td>{{ task.created_by|default:'-' }}</td><th>完成时间</th><td>{{ task.completed_at|date:'Y-m-d H:i'|default:'-' }}</td></tr>
+    </table>
+  </div>
+</div>
+
+<form method="post">{% csrf_token %}
+<input type="hidden" name="action" value="save_checklist">
+<div class="card">
+  <div class="card-header"><h3>现场检查清单</h3><button type="submit" class="btn btn-primary btn-sm">保存检查记录</button></div>
+  <div class="card-body">
+    <table class="data-table">
+      <thead><tr><th style="width:44px;">#</th><th>检查内容</th><th>标准</th><th style="width:130px;">结果</th><th>备注</th></tr></thead>
+      <tbody>
+        {% for item in task.checklist_results.all %}
+        <tr>
+          <td>{{ forloop.counter }}</td><td>{{ item.content }}</td><td>{{ item.standard }}</td>
+          <td><select name="result_{{ item.id }}" class="form-control">
+            <option value="pending" {% if item.result == 'pending' %}selected{% endif %}>待检查</option>
+            <option value="pass" {% if item.result == 'pass' %}selected{% endif %}>符合</option>
+            <option value="fail" {% if item.result == 'fail' %}selected{% endif %}>不符合</option>
+            <option value="na" {% if item.result == 'na' %}selected{% endif %}>不适用</option>
+          </select></td>
+          <td><input name="remark_{{ item.id }}" value="{{ item.remark }}" class="form-control" placeholder="异常情况说明"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</form>
+
+<div class="card">
+  <div class="card-header"><h3>发现问题与整改跟踪</h3><span class="badge badge-pending">{{ task.findings.count }} 项</span></div>
+  <div class="card-body">
+    <table class="data-table">
+      <thead><tr><th>问题描述</th><th>等级</th><th>建议跟进人</th><th>期望完成日期</th><th>状态</th><th>整改结果</th></tr></thead>
+      <tbody>
+        {% for f in task.findings.all %}
+        <tr>
+          <td>{{ f.description }}</td><td><span class="badge badge-{% if f.severity == 'high' %}danger{% elif f.severity == 'medium' %}warning{% else %}info{% endif %}">{{ f.get_severity_display }}</span></td>
+          <td>{{ f.assigned_to|default:'-' }}</td><td>{{ f.due_date|default:'-' }}</td>
+          <td><span class="badge badge-{{ f.status }}">{{ f.get_status_display }}</span></td><td>{{ f.resolution|default:'-' }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="empty-cell">暂无问题记录</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <hr class="divider-section">
+    <form method="post" class="form-row">
+      {% csrf_token %}<input type="hidden" name="action" value="add_finding">
+      <div class="form-group" style="flex:2"><label>新增问题</label><input name="description" class="form-control" required placeholder="现场发现的问题"></div>
+      <div class="form-group"><label>等级</label><select name="severity" class="form-control"><option value="low">一般</option><option value="medium">重要</option><option value="high">紧急</option></select></div>
+      <div class="form-group"><label>建议跟进人</label><select name="assigned_to" class="form-control"><option value="">未指派</option>{% for u in users %}<option value="{{ u.id }}">{{ u.first_name }} {{ u.username }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>期望完成日期</label><input type="date" name="due_date" class="form-control"></div>
+      <div class="form-group" style="align-self:end"><button class="btn btn-info">登记问题</button></div>
+    </form>
+  </div>
+</div>
+
+<form method="post" class="form-row">{% csrf_token %}<input type="hidden" name="action" value="complete">
+  <div class="form-group"><button class="btn btn-success" {% if task.status == 'done' %}disabled{% endif %}>完成巡线</button></div>
+</form>
+{% if 'admin' in roles %}
+<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="disable"><button class="btn btn-sm btn-warning">停用</button></form>
+{% if task.status != 'done' %}
+<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-sm btn-danger" onclick="return confirm('确认删除？')">删除</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

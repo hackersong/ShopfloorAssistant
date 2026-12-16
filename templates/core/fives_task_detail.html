@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>5S任务详情 #{{ task.id }}</h1>
+    <a href="{% url 'fives_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>基本信息</h3></div>
+    <div class="card-body">
+        <table class="info-table">
+            <tr><th>日期</th><td>{{ task.date }}</td><th>状态</th><td>{{ task.get_status_display }}</td></tr>
+            <tr><th>车间</th><td>{{ task.workshop.name }}</td><th>产线</th><td>{{ task.production_line.name }}</td></tr>
+            <tr><th>频率</th><td>{{ task.get_frequency_display }}</td><th>执行时间</th><td>{{ task.execution_time }}</td></tr>
+            <tr><th>指派班长</th><td colspan="3">{{ task.assigned_to|default:'未指派' }}</td></tr>
+        </table>
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>✅ 5S执行清单</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>#</th><th>5S内容</th><th>标准</th><th>结果</th><th>备注</th></tr></thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ r.content }}</td>
+                    <td>{{ r.standard }}</td>
+                    <td>
+                        <select name="result_{{ r.id }}" class="form-control">
+                            <option value="pending" {% if r.result == 'pending' %}selected{% endif %}>待检查</option>
+                            <option value="pass" {% if r.result == 'pass' %}selected{% endif %}>✅ 合格</option>
+                            <option value="fail" {% if r.result == 'fail' %}selected{% endif %}>❌ 不合格</option>
+                            <option value="na" {% if r.result == 'na' %}selected{% endif %}>不适用</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="remark_{{ r.id }}" value="{{ r.remark }}" class="form-control" placeholder="备注 / 评论"></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center;color:#999;">暂无5S项目</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>📎 附件</h3></div>
+    <div class="card-body">
+        <input type="file" name="attachments" multiple class="form-control">
+        {% if task.attachments.exists %}
+        <div class="attachments" style="margin-top:10px;">
+            {% for att in task.attachments.all %}
+            <div class="attachment-item">
+                {% if att.is_image %}<img src="/media/uploads/{{ att.file.name }}" width="80">{% endif %}
+                <a href="/media/uploads/{{ att.file.name }}" target="_blank">{{ att.filename }}</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+    {% if task.status == 'pending' or task.status == 'in_progress' %}
+    <button type="submit" name="action" value="save" class="btn">💾 保存检查记录</button>
+    <button type="submit" name="action" value="submit" class="btn btn-success">✅ 提交5S执行结果</button>
+    {% endif %}
+    {% if 'admin' in roles %}
+    <button type="submit" name="action" value="disable" class="btn btn-danger">停用</button>
+    {% if task.status != 'done' %}
+    <button type="submit" name="action" value="delete" class="btn btn-danger" onclick="return confirm('确认删除？')">删除</button>
+    {% endif %}
+    {% endif %}
+</div>
+</form>
+{% endblock %}

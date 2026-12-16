@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'core/_task_checklist_view.html' %}
+<div class="page-header">
+    <h1>红牌任务详情 #{{ task.id }}</h1>
+    <a href="{% url 'redcard_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>红牌信息</h3></div>
+    <div class="card-body">
+        <table class="info-table">
+            <tr><th>日期</th><td>{{ task.date|date:'Y-m-d H:i' }}</td><th>状态</th><td>{{ task.get_status_display }}</td></tr>
+            <tr><th>车间</th><td>{{ task.workshop.name }}</td><th>产线</th><td>{{ task.production_line.name }}</td></tr>
+            <tr><th>问题描述</th><td colspan="3">{{ task.problem_description }}</td></tr>
+            <tr><th>创建人</th><td>{{ task.created_by|default:'-' }}</td><th>指派班长</th><td>{{ task.assigned_to|default:'未指派' }}</td></tr>
+            <tr><th>预计解决</th><td>{{ task.estimated_resolution_time|date:'Y-m-d H:i'|default:'-' }}</td><th>实际解决</th><td>{{ task.resolved_at|date:'Y-m-d H:i'|default:'-' }}</td></tr>
+            <tr><th>解决详情</th><td colspan="3">{{ task.resolution_detail|default:'-' }}</td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- 附件 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>📎 附件</h3></div>
+    <div class="card-body">
+        {% if task.attachments.exists %}
+        <div class="attachments">
+            {% for att in task.attachments.all %}
+            <div class="attachment-item">
+                {% if att.is_image %}<img src="/media/uploads/{{ att.file.name }}" width="80">{% endif %}
+                <a href="/media/uploads/{{ att.file.name }}" target="_blank">{{ att.filename }}</a>
+                <button type="button" onclick="delAtt({{ att.id }})" class="btn btn-sm btn-danger">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<p style="color:#999;">无附件</p>{% endif %}
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>操作</h3></div>
+    <div class="card-body">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            {% if task.status == 'pending' and 'prod_leader' in roles %}
+            <div class="form-group"><label>预计解决时间</label>
+                <input type="datetime-local" name="estimated_resolution_time" class="form-control">
+            </div>
+            <button type="submit" name="action" value="acknowledge" class="btn btn-primary">✅ 确认问题</button>
+            {% endif %}
+
+            {% if can_close %}
+            <div class="form-group"><label>解决方案</label>
+                <textarea name="resolution_detail" class="form-control" rows="3" style="width:300px;" placeholder="请输入解决方案或整改措施">{{ task.resolution_detail }}</textarea>
+            </div>
+            <button type="submit" name="action" value="resolve" class="btn btn-success">✅ 保存并标记已解决</button>
+            <button type="submit" name="action" value="close" class="btn btn-primary" onclick="return confirm('确认关闭该红牌任务？')">🔒 关闭任务</button>
+            {% endif %}
+
+            {% if 'admin' in roles %}
+            <button type="submit" name="action" value="edit" class="btn btn-sm">保存</button>
+            <button type="submit" name="action" value="disable" class="btn btn-sm btn-danger">停用</button>
+            {% if task.status != 'resolved' and task.status != 'disabled' %}
+            <button type="submit" name="action" value="delete" class="btn btn-sm btn-danger" onclick="return confirm('确认删除？')">删除</button>
+            {% endif %}
+            {% endif %}
+        </div>
+        <div style="margin-top:10px;">
+            <label>上传附件</label><input type="file" name="attachments" multiple class="form-control">
+        </div>
+    </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function delAtt(id){ if(!confirm('删除？'))return; fetch(`/attachment/${id}/delete/`,{method:'POST',headers:{'X-CSRFToken':document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1]||''}}).then(()=>location.reload()); }
+</script>
+{% endblock %}

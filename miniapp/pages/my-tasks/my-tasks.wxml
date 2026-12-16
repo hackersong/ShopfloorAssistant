@@ -1,0 +1,50 @@
+<view class="page">
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <input class="search-input" placeholder="{{L.searchPlaceholder}}" value="{{searchKey}}" bindinput="onSearch" />
+    <text style="color:#ccc;font-size:12px;margin-left:6px;">🔍</text>
+  </view>
+
+  <!-- 状态标签页 -->
+  <view class="tabs">
+    <view class="tab-item {{activeTab === item.key ? 'active' : ''}}" 
+          wx:for="{{tabs}}" wx:key="key" data-tab="{{item.key}}" bindtap="switchTab">
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 任务类型分类 -->
+  <scroll-view class="type-tabs" scroll-x>
+    <view wx:for="{{typeTabs}}" wx:key="key" class="type-tab {{activeType === item.key ? 'active' : ''}}" data-type="{{item.key}}" bindtap="switchType">{{item.label}}</view>
+  </scroll-view>
+
+  <!-- 任务列表 -->
+  <view wx:if="{{!loading && tasks.length === 0}}" class="empty">{{L.noTasks}}</view>
+  <view wx:if="{{loading}}" class="loading">{{L.loading}}</view>
+
+  <view wx:for="{{tasks}}" wx:key="uid" class="list-item {{teamMode ? 'team-item' : ''}}" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="goDetail">
+    <text style="font-size:22px;margin-right:12px;">{{item.icon}}</text>
+    <view class="list-item-content">
+      <view class="list-item-title">{{item.title}}</view>
+      <view class="list-item-desc">
+        <text wx:if="{{item.workshop}}">{{item.workshop}} / </text>
+        <text wx:if="{{item.line}}">{{item.line}}</text>
+        <text wx:if="{{item.equipment}}"> / {{item.equipment}}</text>
+        <text> · {{item.date}}</text>
+      </view>
+      <view wx:if="{{teamMode}}" class="team-meta">
+        <text wx:if="{{item.is_pool}}">{{L.assignee}}：{{L.unassigned}}</text>
+        <text wx:else>{{L.assignee}}：{{item.assigned_name || L.unassigned}}</text>
+        <text wx:if="{{item.suggested_name}}" class="team-suggested"> · {{L.suggested}}：{{item.suggested_name}}</text>
+      </view>
+    </view>
+    <view class="list-item-extra">
+      <text class="badge badge-pending" wx:if="{{item.status === 'pending'}}">{{item.label}}</text>
+      <text class="badge badge-progress" wx:elif="{{item.status === 'in_progress'}}">{{item.label}}</text>
+      <text class="badge badge-done" wx:else>{{item.label}}</text>
+      <view style="font-size:10px;color:#bbb;margin-top:2px;">{{item.typeName}}</view>
+      <button wx:if="{{activeTab === 'assign' && item.can_assign}}" class="mini-action-btn" size="mini" data-index="{{index}}" catchtap="openAssign">{{L.assign}}</button>
+      <button wx:if="{{activeTab === 'available' && item.can_claim}}" class="mini-action-btn" size="mini" data-index="{{index}}" catchtap="claimTask">{{L.accept}}</button>
+    </view>
+  </view>
+</view>

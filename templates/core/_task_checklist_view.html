@@ -1,0 +1,20 @@
+{% if task.checklist_rows.exists %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><h3>检查清单</h3></div>
+  <div class="card-body">
+    <table class="info-table">
+      <thead><tr><th style="width:40px;">#</th><th>内容</th><th>标准</th><th style="width:100px;">结果</th></tr></thead>
+      <tbody>
+        {% for row in task.checklist_rows.all %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ row.content }}</td>
+          <td>{{ row.standard|default:'-' }}</td>
+          <td>{% if row.result == 'pass' %}合格{% elif row.result == 'fail' %}不合格{% elif row.result == 'na' %}不适用{% else %}待检查{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

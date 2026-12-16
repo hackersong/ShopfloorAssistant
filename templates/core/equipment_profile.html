@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>设备档案 - {{ equipment.code }} {{ equipment.name }}</h1>
+    <a href="javascript:history.back()" class="btn">← 返回</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>设备信息</h3></div>
+    <div class="card-body">
+        <table class="info-table">
+            <tr><th>设备编码</th><td>{{ equipment.code }}</td><th>设备名称</th><td>{{ equipment.name }}</td></tr>
+            <tr><th>所属产线</th><td>{{ equipment.production_line.code }} {{ equipment.production_line.name }}</td>
+            <th>所属车间</th><td>{{ equipment.production_line.workshop.code }} {{ equipment.production_line.workshop.name }}</td></tr>
+            <tr><th>所属工厂</th><td colspan="3">{{ equipment.production_line.workshop.factory.code }} {{ equipment.production_line.workshop.factory.name }}</td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- 保养列表 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>🔧 保养记录 ({{ maintenance_tasks.count }})</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>日期</th><th>状态</th><th>工程师</th><th>异常</th><th>操作</th></tr></thead>
+            <tbody>
+                {% for t in maintenance_tasks %}
+                <tr>
+                    <td>{{ t.date }}</td>
+                    <td>{{ t.get_status_display }}</td>
+                    <td>{{ t.assigned_to|default:'-' }}</td>
+                    <td>{{ t.anomaly_notes|truncatechars:50|default:'-' }}</td>
+                    <td><a href="{% url 'maintenance_task_detail' t.id %}" class="btn btn-sm">查看详情</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="5" style="text-align:center;color:#999;">暂无保养记录</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 点检列表 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>✅ 点检记录 ({{ inspection_tasks.count }})</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>日期</th><th>频率</th><th>状态</th><th>触发维修</th><th>操作</th></tr></thead>
+            <tbody>
+                {% for t in inspection_tasks %}
+                <tr>
+                    <td>{{ t.date }}</td><td>{{ t.get_frequency_display }}</td>
+                    <td>{{ t.get_status_display }}</td>
+                    <td>{{ t.triggers_repair|yesno:'是,否' }}</td>
+                    <td><a href="{% url 'inspection_task_detail' t.id %}" class="btn btn-sm">查看详情</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="5" style="text-align:center;color:#999;">暂无点检记录</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 维修列表 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>🛠 维修记录 ({{ repair_tasks.count }})</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>日期</th><th>故障描述</th><th>状态</th><th>工程师</th><th>评分</th><th>操作</th></tr></thead>
+            <tbody>
+                {% for t in repair_tasks %}
+                <tr>
+                    <td>{{ t.date|date:'Y-m-d' }}</td>
+                    <td>{{ t.fault_description|truncatechars:40 }}</td>
+                    <td>{{ t.get_status_display }}</td>
+                    <td>{{ t.assigned_to|default:'-' }}</td>
+                    <td>{{ t.service_score|default:'-' }}</td>
+                    <td><a href="{% url 'repair_task_detail' t.id %}" class="btn btn-sm">查看详情</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="6" style="text-align:center;color:#999;">暂无维修记录</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

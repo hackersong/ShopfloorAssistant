@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>保养任务详情 #{{ task.id }}</h1>
+    <a href="{% url 'maintenance_task_list' %}" class="btn">← 返回列表</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>基本信息</h3></div>
+    <div class="card-body">
+        <table class="info-table">
+            <tr><th>保养日期</th><td>{{ task.date }}</td><th>状态</th><td><span class="badge">{{ task.get_status_display }}</span></td></tr>
+            <tr><th>车间</th><td>{{ task.workshop.name }}</td><th>产线</th><td>{{ task.production_line.name }}</td></tr>
+            <tr><th>设备</th><td>{{ task.equipment.name }}</td><th>保养工程师</th><td>{{ task.assigned_to|default:'未指派' }}</td></tr>
+            <tr><th>完成时间</th><td>{{ task.completed_at|default:'-' }}</td><th>进度</th><td><strong>{{ task.get_progress }}</strong></td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- 保养清单表格 -->
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>✅ 保养清单</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead>
+                <tr><th>#</th><th>保养内容</th><th>标准</th><th>结果</th><th>备注</th></tr>
+            </thead>
+            <tbody>
+                {% for item in checklist_items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.content }}</td>
+                    <td>{{ item.standard }}</td>
+                    <td>
+                        <select name="result_{{ item.id }}" class="form-control" style="width:100px;">
+                            <option value="pending" {% if item.result == 'pending' %}selected{% endif %}>待执行</option>
+                            <option value="pass" {% if item.result == 'pass' %}selected{% endif %}>合格</option>
+                            <option value="fail" {% if item.result == 'fail' %}selected{% endif %}>异常</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="remark_{{ item.id }}" value="{{ item.remark }}" class="form-control" placeholder="备注"></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center;color:#999;">无保养清单项</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 异常备注和操作 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>📝 备注与附件</h3></div>
+    <div class="card-body">
+        <div class="form-group">
+            <label>异常备注</label>
+            <textarea name="anomaly_notes" class="form-control" rows="3" placeholder="如果发现异常请注明">{{ task.anomaly_notes }}</textarea>
+        </div>
+        <div class="form-group">
+            <label>上传图片/文档</label>
+            <input type="file" name="attachments" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" class="form-control">
+        </div>
+        {% if task.attachments.exists %}
+        <div class="attachments">
+            {% for att in task.attachments.all %}
+            <div class="attachment-item">
+                {% if att.is_image %}<img src="/media/uploads/{{ att.file.name }}" width="80">{% endif %}
+                <a href="/media/uploads/{{ att.file.name }}" target="_blank">{{ att.filename }}</a>
+                <button type="button" onclick="deleteAttachment({{ att.id }})" class="btn btn-sm btn-danger">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+    {% if task.status == 'pending' %}
+    <button type="submit" name="action" value="start" class="btn btn-warning">▶ 开始保养</button>
+    {% endif %}
+    {% if task.status == 'in_progress' or task.status == 'pending' %}
+    <button type="submit" name="action" value="feedback" class="btn btn-success">✅ 提交保养结果</button>
+    {% endif %}
+    {% if 'admin' in roles or 'equipment' in roles %}
+    <button type="submit" name="action" value="disable" class="btn btn-danger">停用</button>
+    {% if task.status != 'done' %}
+    <button type="submit" name="action" value="delete" class="btn btn-danger" onclick="return confirm('确认删除此任务？')">删除</button>
+    {% endif %}
+    {% endif %}
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function deleteAttachment(id) {
+    if (!confirm('删除此附件？')) return;
+    fetch(`/attachment/${id}/delete/`, {method:'POST',headers:{'X-CSRFToken':getCsrf()}})
+        .then(() => location.reload());
+}
+function getCsrf() {
+    return document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+}
+</script>
+{% endblock %}

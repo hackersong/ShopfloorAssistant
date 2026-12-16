@@ -1,0 +1,226 @@
+.home-page {
+  min-height: 100vh;
+  background: #f3f8fc;
+  padding-bottom: 24px;
+}
+
+.hero {
+  background: linear-gradient(135deg, #1f6fb2, #2b7fc4);
+  padding: 18px 18px 62px;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  background: rgba(255,255,255,0.22);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+  border: 1px solid rgba(255,255,255,0.4);
+}
+
+.user-block {
+  flex: 1;
+}
+
+.user-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.user-role {
+  margin-top: 3px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.notice-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: rgba(255,255,255,0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notice-icon {
+  font-size: 18px;
+}
+
+.notice-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 10px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.more-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.more-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  background: #fff;
+  border: 1px solid #e6eef6;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.more-icon {
+  font-size: 18px;
+}
+
+.more-text {
+  font-size: 13px;
+  color: #2b4a60;
+}
+
+.hero-title {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.hero-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.content-card {
+  margin: -40px 12px 0;
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 6px 18px rgba(31, 95, 150, 0.12);
+}
+
+.my-task-card {
+  display: flex;
+  align-items: center;
+  background: #eaf4ff;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.my-task-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #2b7fc4;
+  color: #fff;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+.my-task-body {
+  flex: 1;
+}
+
+.my-task-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1f5f96;
+}
+
+.my-task-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #5d7f99;
+}
+
+.my-task-arrow {
+  font-size: 24px;
+  color: #9db6c8;
+}
+
+.section-title {
+  margin: 20px 2px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #233;
+}
+
+.quick-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.quick-item {
+  width: 25%;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.quick-icon {
+  width: 46px;
+  height: 46px;
+  line-height: 46px;
+  margin: 0 auto;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.quick-icon.create {
+  background: #1890ff;
+}
+
+.quick-icon.claim {
+  background: #52c41a;
+}
+
+.quick-icon.handover {
+  background: #faad14;
+}
+
+.quick-icon.mine {
+  background: #722ed1;
+}
+
+.quick-text {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #42586a;
+}
+
+.hint {
+  margin: 16px 4px 0;
+  font-size: 12px;
+  color: #8497a6;
+  line-height: 1.7;
+  text-align: center;
+}

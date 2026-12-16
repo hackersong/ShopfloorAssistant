@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header"><h1>新建巡线任务</h1><a href="{% url 'gamba_task_list' %}" class="btn">← 返回</a></div>
+<div class="card">
+  <div class="card-header"><h3>巡线信息</h3></div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" id="gambaForm">
+      {% csrf_token %}
+      <input type="hidden" name="checklist_items" id="checklistItemsInput" value="">
+      <div class="form-row">
+        <div class="form-group"><label>巡线主题 *</label><input name="title" class="form-control" required placeholder="如：A车间现场走动管理"></div>
+        <div class="form-group"><label>车间（可勾选全部车间）</label>
+          <select name="workshop" id="workshop" class="form-control" onchange="loadLines()">
+            <option value="">请选择车间</option>
+            {% for w in workshops %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+          </select>
+          <label style="margin-top:6px;display:block;"><input type="checkbox" name="all_workshops" id="all_workshops" onchange="toggleAllWorkshops()"> 全部车间</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>产线（可选）</label><select name="production_line" id="line" class="form-control"><option value="">全部产线</option></select></div>
+        <div class="form-group"><label>接单用户组</label>
+          <select name="assigned_group" class="form-control">
+            <option value="">不指定用户组</option>
+            {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>建议接单人</label>
+          <select name="suggested_assignee" class="form-control">
+            <option value="">不指定建议接单人</option>
+            {% for u in users %}<option value="{{ u.id }}">{{ u.first_name }} {{ u.username }}{% if u.user_group %}（{{ u.user_group.name }}）{% endif %}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>巡线路线</label><input name="route" class="form-control" placeholder="如：A车间入口 → 冲压线 → 焊接线 → 总装线"></div>
+      <div class="form-group"><label>照片 / 视频</label><input type="file" name="attachments" multiple accept="image/*,video/*"></div>
+
+      <div class="card-header-sm" style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>检查清单</h3>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addRow()">+ 新增行</button>
+      </div>
+      <table class="info-table">
+        <thead><tr><th style="width:40px;">#</th><th>内容</th><th>标准</th><th style="width:110px;">结果</th><th style="width:70px;">操作</th></tr></thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+      <div class="form-actions" style="margin-top:20px;">
+        <button type="submit" class="btn btn-primary">创建巡线任务</button>
+        <a href="{% url 'gamba_task_list' %}" class="btn">取消</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let rows = [];
+function sync(){ document.getElementById('checklistItemsInput').value = JSON.stringify(rows); }
+function render(){
+  const tbody = document.getElementById('checklistBody');
+  tbody.innerHTML = rows.length === 0
+    ? '<tr><td colspan="5" style="text-align:center;color:#999;">暂无检查项，请点击新增行</td></tr>'
+    : rows.map((r,i)=>`<tr>
+        <td>${i+1}</td>
+        <td><input class="form-control" value="${r.content||''}" onchange="rows[${i}].content=this.value;sync()"></td>
+        <td><input class="form-control" value="${r.standard||''}" onchange="rows[${i}].standard=this.value;sync()"></td>
+        <td><select class="form-control" onchange="rows[${i}].result=this.value;sync()">
+          <option value="pending" ${(!r.result||r.result==='pending')?'selected':''}>待检查</option>
+          <option value="pass" ${r.result==='pass'?'selected':''}>符合</option>
+          <option value="fail" ${r.result==='fail'?'selected':''}>不符合</option>
+          <option value="na" ${r.result==='na'?'selected':''}>不适用</option>
+        </select></td>
+        <td><button type="button" class="btn btn-sm btn-danger" onclick="rows.splice(${i},1);render()">删除</button></td>
+      </tr>`).join('');
+  sync();
+}
+function addRow(){ rows.push({content:'',standard:'',result:'pending'}); render(); }
+function toggleAllWorkshops(){
+  const all=document.getElementById('all_workshops').checked;
+  const ws=document.getElementById('workshop');
+  ws.disabled=all;
+  if(all){ ws.value=''; const sel=document.getElementById('line'); sel.innerHTML='<option value="">全部产线</option>'; }
+}
+function loadLines(){
+  if(document.getElementById('all_workshops').checked) return;
+  const id=document.getElementById('workshop').value;
+  const sel=document.getElementById('line'); sel.innerHTML='<option value="">全部产线</option>';
+  if(id) fetch(`/web/lines-by-workshop/${id}/`).then(r=>r.json()).then(d=>d.forEach(x=>{
+    const o=document.createElement('option');o.value=x.id;o.textContent=x.name;sel.appendChild(o);
+  }));
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const defaults = {{ checklist_json|default:"[]"|safe }};
+  rows = defaults.length ? defaults : [{content:'',standard:'',result:'pending'}];
+  render();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+<view wx:if="{{task}}" class="task-extras">
+  <view wx:if="{{task.checklist_rows && task.checklist_rows.length > 0}}" class="card">
+    <view class="card-header"><view class="card-title">{{L["检查清单"]}}</view></view>
+    <view class="card-body">
+      <view class="extras-table">
+        <view class="extras-row extras-head">
+          <view class="extras-col-index">#</view>
+          <view class="extras-col-content">{{L["内容"]}}</view>
+          <view class="extras-col-standard">{{L["标准"]}}</view>
+          <view class="extras-col-result">{{L["结果"]}}</view>
+        </view>
+        <view wx:for="{{task.checklist_rows}}" wx:key="id" class="extras-row">
+          <view class="extras-col-index">{{index + 1}}</view>
+          <view class="extras-col-content">{{item.content}}</view>
+          <view class="extras-col-standard">{{item.standard || '-'}}</view>
+          <view class="extras-col-result">{{item.result === 'pass' ? '合格' : item.result === 'fail' ? '不合格' : item.result === 'na' ? '不适用' : '待检查'}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-header">
+      <view class="card-title">{{L["照片 / 视频"]}}</view>
+      <view class="extras-upload" bindtap="chooseMedia">{{L["＋ 上传"]}}</view>
+    </view>
+    <view class="card-body">
+      <view wx:if="{{!task.attachments || task.attachments.length === 0}}" class="extras-empty">{{L["暂无照片或视频"]}}</view>
+      <view wx:else class="extras-grid">
+        <view wx:for="{{task.attachments}}" wx:key="id" class="extras-media" data-url="{{item.url}}" data-image="{{item.is_image}}" bindtap="previewAttachment">
+          <image wx:if="{{item.is_image}}" src="{{item.url}}" mode="aspectFill" class="extras-media-img" />
+          <view wx:else class="extras-media-img extras-video">{{L["▶ 视频"]}}</view>
+          <view class="extras-media-name">{{item.filename}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{task.can_delete}}" class="btn btn-danger btn-block" style="margin:12px 0;" bindtap="deleteTask">{{L["删除任务"]}}</view>
+</view>

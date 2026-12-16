@@ -1,0 +1,29 @@
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid #cfdde8;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.form-label {
+  width: 96px;
+  font-size: 13px;
+  color: #666;
+  flex-shrink: 0;
+}
+
+.form-value {
+  flex: 1;
+  font-size: 13px;
+  color: #222;
+}
+
+.form-arrow {
+  color: #8a9aa8;
+  font-size: 14px;
+  margin-left: 6px;
+}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+  <h1>通知中心 <span class="page-subtitle">任务指派与状态变更</span></h1>
+  <button class="btn btn-sm" onclick="markAllRead()">全部标为已读</button>
+</div>
+<div class="card">
+  <div class="card-header"><h3>我的消息</h3><span id="unreadText" class="text-muted"></span></div>
+  <div class="card-body">
+    <ul class="notification-list" id="notificationList">
+      <li class="empty-cell">加载中...</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const csrf = document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1]||'';
+function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function load(){
+  fetch('/notifications/data/').then(r=>r.json()).then(d=>{
+    document.getElementById('unreadText').textContent = d.unread ? d.unread+' 条未读' : '全部已读';
+    const list=document.getElementById('notificationList');
+    list.innerHTML = d.items.length ? d.items.map(n=>`
+      <li class="notification-item ${n.is_read?'':'unread'}">
+        <div class="notification-icon">${{生产任务:'🏭',保养任务:'🔧',点检任务:'✅',维修任务:'🛠',"5S任务":'🧹',红牌任务:'🔴',巡线任务:'🚶'}[n.task_type]||'🔔'}</div>
+        <div class="notification-body">
+          <div class="notification-title">${esc(n.title)} <span class="text-muted">${n.created_at}</span></div>
+          <div class="notification-content">${esc(n.content)}</div>
+        </div>
+        <div class="notification-actions">
+          ${n.url?`<a href="${n.url}" class="btn btn-sm">查看</a>`:''}
+          ${n.is_read?'':`<button class="btn btn-sm btn-primary" onclick="markRead(${n.id})">已读</button>`}
+        </div>
+      </li>`).join('') : '<li class="empty-cell">暂无通知</li>';
+  });
+}
+function markRead(id){fetch('/notifications/read/',{method:'POST',headers:{'X-CSRFToken':csrf,'Content-Type':'application/x-www-form-urlencoded'},body:'id='+id}).then(load);}
+function markAllRead(){fetch('/notifications/read/',{method:'POST',headers:{'X-CSRFToken':csrf,'Content-Type':'application/x-www-form-urlencoded'},body:'all=1'}).then(load);}
+load();
+</script>
+{% endblock %}

@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="page-header">
+    <h1>📋 我收的任务</h1>
+</div>
+
+<!-- 任务清单（3个页签，按周分页） -->
+<div class="card">
+    <div class="card-header">
+        <h3>📝 任务清单</h3>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="exportTasks()">📥 导出Excel</button>
+            <input type="text" id="searchInput" placeholder="🔍 搜索..." class="form-control" style="width:200px;" oninput="renderTasks()">
+        </div>
+    </div>
+    <div class="week-navbar" style="display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 16px;background:#fafafa;border-bottom:1px solid #e8e8e8;">
+        <button class="btn btn-sm" onclick="changeWeek(-1)" title="上一周">◀</button>
+        <span id="weekLabel" style="font-weight:600;font-size:14px;min-width:260px;text-align:center;"></span>
+        <button class="btn btn-sm" onclick="changeWeek(1)" title="下一周">▶</button>
+        <div style="display:flex;align-items:center;gap:4px;margin-left:20px;">
+            <span style="font-size:12px;color:#888;">跳转至第</span>
+            <input type="number" id="weekJumpYear" style="width:60px;padding:2px 4px;font-size:12px;border:1px solid #ddd;border-radius:3px;" placeholder="年份">
+            <span style="font-size:12px;color:#888;">年第</span>
+            <input type="number" id="weekJumpWeek" min="1" max="53" style="width:50px;padding:2px 4px;font-size:12px;border:1px solid #ddd;border-radius:3px;" placeholder="周">
+            <span style="font-size:12px;color:#888;">周</span>
+            <button class="btn btn-sm" onclick="jumpToWeek()">跳转</button>
+        </div>
+    </div>
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="pending" onclick="switchTab('pending')">待执行</button>
+        <button class="tab-btn" data-tab="in_progress" onclick="switchTab('in_progress')">进行中</button>
+        <button class="tab-btn" data-tab="resolved" onclick="switchTab('resolved')">已解决</button>
+        {% if is_team_leader %}<button class="tab-btn" data-tab="assign" onclick="switchTab('assign')">任务分配</button>{% endif %}
+        {% if is_team_member %}<button class="tab-btn" data-tab="available" onclick="switchTab('available')">主动接活</button>{% endif %}
+    </div>
+    <div class="card-body">
+        <table class="data-table" id="taskTable">
+            <thead>
+                <tr>
+                    <th class="sortable" data-sort="date" onclick="sortTasks('date')">日期 ↕</th>
+                    <th class="sortable" data-sort="time" onclick="sortTasks('time')">时间</th>
+                    <th class="sortable" data-sort="type_name" onclick="sortTasks('type_name')">任务类型 ↕</th>
+                    <th>任务标题</th>
+                    <th class="sortable status-col" data-sort="status" onclick="sortTasks('status')">状态 ↕</th>
+                    <th class="team-col" style="display:none;">接单人 / 建议</th>
+                    <th>操作</th>
+                </tr>
+                <tr class="filter-row">
+                    <th><input type="date" class="col-filter" data-filter="date" onchange="applyColumnFilters()"></th>
+                    <th><input type="text" class="col-filter" data-filter="time" placeholder="筛选时间..." oninput="applyColumnFilters()"></th>
+                    <th><select class="col-filter" data-filter="type_name" onchange="applyColumnFilters()">
+                        <option value="">全部类型</option>
+                        {% for opt in task_type_options %}<option value="{{ opt.label }}">{{ opt.label }}</option>{% endfor %}
+                    </select></th>
+                    <th><input type="text" class="col-filter" data-filter="title" placeholder="筛选标题..." oninput="applyColumnFilters()"></th>
+                    <th class="status-col"><select class="col-filter" data-filter="status" onchange="applyColumnFilters()">
+                        <option value="">全部状态</option>
+                        <option value="待处理">待处理</option>
+                        <option value="进行中">进行中</option>
+                        <option value="已完成">已完成</option>
+                        <option value="已接单">已接单</option>
+                        <option value="维修中">维修中</option>
+                        <option value="已解决">已解决</option>
+                        <option value="已关闭">已关闭</option>
+                    </select></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="taskTableBody">
+                <tr><td colspan="5" style="text-align:center;padding:40px;">加载中...</td></tr>
+            </tbody>
+        </table>
+        <div id="taskCount" style="margin-top:10px;color:#888;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CURRENT_USER_ID = {{ request.user.id|default:0 }};
+let currentTab = 'pending';
+let tasksData = [];
+let sortColumn = 'date';
+let sortDirection = 'asc';
+let teamMembers = [];
+// 当前周：周一日期
+let currentWeekStart = getMonday(new Date());
+
+function getMonday(d) {
+    const date = new Date(d);
+    const day = date.getDay() || 7; // 周日=7
+    date.setDate(date.getDate() - day + 1);
+    date.setHours(0, 0, 0, 0);
+    return date;
+}
+
+function formatWeekLabel(ws) {
+    const we = new Date(ws);
+    we.setDate(we.getDate() + 6);
+    const weekNum = getISOWeek(ws);
+    const opts = { month: 'numeric', day: 'numeric' };
+    return `${ws.getFullYear()}年第${weekNum}周 (${ws.toLocaleDateString('zh-CN', opts)} - ${we.toLocaleDateString('zh-CN', opts)})`;
+}
+
+function getISOWeek(d) {
+    const date = new Date(d);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+    const week1 = new Date(date.getFullYear(), 0, 4);
+    return 1 + Math.round(((date - week1) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+}
+
+function getWeekStartStr() {
+    return currentWeekStart.toISOString().slice(0, 10);
+}
+
+function updateWeekLabel() {
+    document.getElementById('weekLabel').textContent = formatWeekLabel(currentWeekStart);
+}
+
+function changeWeek(delta) {
+    currentWeekStart.setDate(currentWeekStart.getDate() + delta * 7);
+    updateWeekLabel();
+    loadTasks();
+}
+
+function jumpToWeek() {
+    const y = parseInt(document.getElementById('weekJumpYear').value);
+    const w = parseInt(document.getElementById('weekJumpWeek').value);
+    if (!y || !w || w < 1 || w > 53) {
+        alert('请输入有效的年份和周数（1-53）');
+        return;
+    }
+    // 计算指定年份第w周的周一
+    const jan4 = new Date(y, 0, 4);
+    const jan4Day = jan4.getDay() || 7;
+    const week1Mon = new Date(jan4);
+    week1Mon.setDate(jan4.getDate() - jan4Day + 1);
+    week1Mon.setHours(0, 0, 0, 0);
+    currentWeekStart = new Date(week1Mon);
+    currentWeekStart.setDate(week1Mon.getDate() + (w - 1) * 7);
+    document.getElementById('weekJumpYear').value = '';
+    document.getElementById('weekJumpWeek').value = '';
+    updateWeekLabel();
+    loadTasks();
+}
+
+// 任务列表
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`[data-tab="${tab}"]`);
+    if (btn) btn.classList.add('active');
+    const teamMode = tab === 'assign' || tab === 'available';
+    const showStatus = tab !== 'pending';
+    document.querySelectorAll('.status-col').forEach(el => {
+        el.style.display = (showStatus && !teamMode) ? '' : 'none';
+    });
+    document.querySelectorAll('.team-col').forEach(el => {
+        el.style.display = teamMode ? '' : 'none';
+    });
+    const weekNav = document.querySelector('.week-navbar');
+    if (weekNav) weekNav.style.display = teamMode ? 'none' : '';
+    sortColumn = 'date';
+    sortDirection = 'asc';
+    loadTasks();
+}
+
+function loadTasks() {
+    if (currentTab === 'assign' || currentTab === 'available') {
+        fetch(`/my-tasks/team-tasks/?scope=${currentTab}`)
+            .then(r => r.json())
+            .then(data => {
+                teamMembers = data.members || [];
+                tasksData = (data.tasks || []).map(t => ({
+                    ...t,
+                    date: t.date || '',
+                    time: '',
+                    type_name: ({production:'生产',maintenance:'保养',inspection:'点检',repair:'维修',fives:'5S',redcard:'红牌',gamba:'巡线'})[t.type] || t.type,
+                    title: t.title,
+                    status: t.status_label || t.status,
+                    status_raw: t.status,
+                    assigned: t.assigned_name || '',
+                    suggested: t.suggested_name || '',
+                    url: `/${t.type}/${t.id}/`,
+                }));
+                sortTasks(sortColumn, true);
+            });
+        return;
+    }
+    fetch(`/my-tasks/data/?tab=${currentTab}&week_start=${getWeekStartStr()}`)
+        .then(r => r.json())
+        .then(data => {
+            tasksData = data;
+            sortTasks(sortColumn, true);
+        });
+}
+
+function sortTasks(col, keepDir) {
+    if (!keepDir) {
+        if (sortColumn === col) sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+        else { sortColumn = col; sortDirection = 'asc'; }
+    }
+    tasksData.sort((a,b) => {
+        let va = a[col] || '', vb = b[col] || '';
+        if (col === 'date') { va = new Date(va); vb = new Date(vb); }
+        let cmp = va < vb ? -1 : va > vb ? 1 : 0;
+        return sortDirection === 'asc' ? cmp : -cmp;
+    });
+    document.querySelectorAll('.sortable').forEach(th => {
+        th.textContent = th.textContent.replace(' ↕','').replace(' ↑','').replace(' ↓','');
+        if (th.dataset.sort === sortColumn) {
+            th.textContent += sortDirection === 'asc' ? ' ↑' : ' ↓';
+        }
+    });
+    renderTasks();
+}
+
+function renderTasks() {
+    const search = (document.getElementById('searchInput').value || '').toLowerCase();
+    const colFilters = {};
+    document.querySelectorAll('.col-filter').forEach(el => {
+        const v = el.value.trim();
+        if (v) colFilters[el.dataset.filter] = v.toLowerCase();
+    });
+    const filtered = tasksData.filter(t => {
+        if (search && !((t.title || '').toLowerCase().includes(search) ||
+               (t.type_name || '').toLowerCase().includes(search) ||
+               (t.status || '').toLowerCase().includes(search) ||
+               (t.assigned || '').toLowerCase().includes(search) ||
+               (t.date || '').toLowerCase().includes(search))) {
+            return false;
+        }
+        for (const [key, val] of Object.entries(colFilters)) {
+            const cellVal = (key === 'date' && t.date ? t.date : (t[key] || '')).toLowerCase();
+            if (!cellVal.includes(val)) return false;
+        }
+        return true;
+    });
+    const tbody = document.getElementById('taskTableBody');
+    const teamMode = currentTab === 'assign' || currentTab === 'available';
+    const colspan = teamMode ? 7 : (currentTab === 'pending' ? 5 : 6);
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center;padding:40px;color:#999;">暂无任务</td></tr>`;
+    } else {
+        const statusColors = {
+            pending: '#FFA726', in_progress: '#42A5F5', repairing: '#42A5F5',
+            suspended: '#EF5350', accepted: '#66BB6A', pending_acceptance: '#AB47BC',
+            done: '#66BB6A', resolved: '#66BB6A', acknowledged: '#29B6F6',
+            passed: '#66BB6A', disabled: '#9E9E9E',
+        };
+        const typeColors = {
+            production: '#2196F3', maintenance: '#FF9800', inspection: '#4CAF50',
+            repair: '#F44336', fives: '#9C27B0', redcard: '#E91E63',
+            gamba: '#00A2B8',
+        };
+        const isPending = currentTab === 'pending';
+        tbody.innerHTML = filtered.map(t => {
+            if (teamMode) {
+                const assigneeText = t.is_pool ? (currentTab === 'assign' ? '待分配' : '待接单') : (t.assigned_name || '未分配');
+                let teamCell = `<td>${assigneeText}${t.suggested_name ? '<br><small>建议:' + t.suggested_name + '</small>' : ''}</td>`;
+                let action = `<a href="${t.url}" class="btn btn-sm">查看</a>`;
+                if (currentTab === 'assign' && t.can_assign) {
+                    const eligible = teamMembers.filter(m => {
+                        if (m.id === CURRENT_USER_ID) return false;
+                        if (m.task_types && m.task_types.length && !m.task_types.includes(t.type)) return false;
+                        if (t.assigned_group && m.group_id !== t.assigned_group) return false;
+                        return true;
+                    });
+                    if (eligible.length) {
+                        const opts = eligible.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+                        action = `<select id="member-${t.uid}" class="form-control" style="display:inline-block;width:110px;">${opts}</select> <button class="btn btn-sm btn-primary" onclick="teamAssign('${t.type}',${t.id},'member-${t.uid}')">组内分活</button> ` + action;
+                    } else {
+                        action = `<span style="color:#999;font-size:12px;">暂无可分配成员</span> ` + action;
+                    }
+                } else if (currentTab === 'available' && t.can_claim) {
+                    action = `<button class="btn btn-sm btn-primary" onclick="teamClaim('${t.type}',${t.id})">接单</button> ` + action;
+                }
+                return `<tr>
+                    <td>${t.date || '-'}</td><td>${t.time || '-'}</td>
+                    <td><span class="badge" style="background:${typeColors[t.type]||'#999'}">${t.type_name}</span></td>
+                    <td>${t.title}</td>
+                    ${teamCell}
+                    <td>${action}</td>
+                </tr>`;
+            }
+            const statusCell = isPending ? '' : `<td><span class="badge" style="background:${statusColors[t.status_raw]||'#999'}">${t.status}</span></td>`;
+            return `
+            <tr>
+                <td>${t.date}</td>
+                <td>${t.time || '-'}</td>
+                <td><span class="badge" style="background:${typeColors[t.type]||'#999'}">${t.type_name}</span></td>
+                <td>${t.title}</td>
+                ${statusCell}
+                <td><a href="${t.url}" class="btn btn-sm">查看</a></td>
+            </tr>
+            `;
+        }).join('');
+    }
+    document.getElementById('taskCount').textContent = `共 ${filtered.length} 条任务`;
+}
+
+function teamAssign(taskType, taskId, selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel || !sel.value) { alert('请选择员工'); return; }
+    const fd = new FormData();
+    fd.append('task_type', taskType); fd.append('task_id', taskId); fd.append('assignee_id', sel.value);
+    fetch('/my-tasks/team-assign/', { method: 'POST', body: fd, headers: { 'X-CSRFToken': getCSRF() } })
+        .then(r => r.json()).then(d => { if (d.status === 'ok') loadTasks(); else alert(d.error || '分活失败'); });
+}
+function teamClaim(taskType, taskId) {
+    const fd = new FormData();
+    fd.append('task_type', taskType); fd.append('task_id', taskId);
+    fetch('/my-tasks/team-claim/', { method: 'POST', body: fd, headers: { 'X-CSRFToken': getCSRF() } })
+        .then(r => r.json()).then(d => {
+            if (d.status === 'ok') { switchTab('pending'); } else alert(d.error || '接单失败');
+        });
+}
+function getCSRF() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+}
+function exportTasks() {
+    window.open(`/my-tasks/export/?tab=${currentTab}`, '_blank');
+}
+
+function applyColumnFilters() {
+    sortTasks(sortColumn, true);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateWeekLabel();
+    loadTasks();
+});
+</script>
+{% endblock %}

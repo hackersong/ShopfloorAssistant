@@ -1,0 +1,50 @@
+<view wx:if="{{task}}" class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["🔧 保养任务详情"]}}</view></view>
+    <view class="card-body">
+      <view class="info-grid">
+        <view class="info-item"><text class="info-label">{{L["设备"]}}</text><view class="info-value">{{task.equipment.name}}({{task.equipment.code}})</view></view>
+        <view class="info-item"><text class="info-label">{{L["状态"]}}</text><text class="badge badge-{{task.status === 'done' ? 'done' : task.status === 'in_progress' ? 'progress' : 'pending'}}">{{task.status_label}}</text></view>
+        <view class="info-item"><text class="info-label">{{L["车间"]}}</text><view class="info-value">{{task.workshop.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["产线"]}}</text><view class="info-value">{{task.line.name}}</view></view>
+        <view wx:if="{{task.template}}" class="info-item"><text class="info-label">{{L["保养模板"]}}</text><view class="info-value">{{task.template.name}}</view></view>
+        <view wx:if="{{task.frequency}}" class="info-item"><text class="info-label">{{L["频率"]}}</text><view class="info-value">{{task.frequency}}</view></view>
+        <view wx:if="{{task.assigned_to}}" class="info-item"><text class="info-label">{{L["负责人"]}}</text><view class="info-value">{{task.assigned_to.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["日期"]}}</text><view class="info-value">{{task.date}}</view></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 检查清单 -->
+  <view wx:if="{{checkResults.length}}" class="card">
+    <view class="card-header"><view class="card-title">{{L["📝 检查清单"]}}</view></view>
+    <view class="card-body">
+      <block wx:for="{{checkResults}}" wx:key="id" wx:for-index="i">
+        <view style="border-bottom:1px solid #f5f5f5;padding:10px 0;">
+          <view style="font-size:14px;font-weight:500;margin-bottom:4px;">{{i+1}}. {{item.content}}</view>
+          <view style="font-size:12px;color:#999;margin-bottom:6px;">{{L["标准"]}}：{{item.standard}}</view>
+          <view wx:if="{{task.status !== 'done'}}" style="display:flex;gap:8px;align-items:center;">
+            <picker mode="selector" range="{{resultOptions}}" value="{{item.resultIndex}}" bindchange="setResult" data-index="{{i}}" data-field="result">
+              <view class="picker-select">
+                <text class="picker-text">{{item.resultLabel}}</text>
+                <text class="picker-arrow">▾</text>
+              </view>
+            </picker>
+            <input class="form-input" style="flex:1;height:30px;font-size:12px;" placeholder="{{L['备注']}}" value="{{item.remark}}" bindinput="setResult" data-index="{{i}}" data-field="remark" />
+          </view>
+          <view wx:else style="display:flex;gap:8px;font-size:12px;">
+            <text class="badge {{item.result === 'fail' ? 'badge-danger' : item.result === 'pass' ? 'badge-done' : 'badge-pending'}}">{{item.resultLabel}}</text>
+            <text wx:if="{{item.remark}}" style="color:#999;">{{item.remark}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view class="action-bar" wx:if="{{task.status !== 'done'}}">
+    <view class="btn btn-outline btn-sm" bindtap="saveExecute">{{L["保存"]}}</view>
+    <view class="btn btn-primary btn-sm" bindtap="completeTask">{{L["完成"]}}</view>
+  </view>
+</view>
+<view wx:else class="loading">{{L["加载中..."]}}</view>
+<include src="/pages/common/task-extras.wxml" />

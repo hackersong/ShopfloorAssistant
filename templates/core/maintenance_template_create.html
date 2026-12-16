@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>{% if is_edit %}编辑保养模板{% else %}创建保养模板{% endif %}</h1>
+    <a href="{% url 'maintenance_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<form method="POST" id="mainForm" enctype="multipart/form-data">
+{% csrf_token %}
+<input type="hidden" name="checklist_items" id="checklistItemsInput" value='{{ checklist_items|default:"[]" }}'>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>基本信息</h3></div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label>车间 *</label>
+                {{ form.workshop }}
+            </div>
+            <div class="form-group">
+                <label>产线 *</label>
+                {{ form.production_line }}
+            </div>
+            <div class="form-group">
+                <label>设备 *</label>
+                <select name="equipment" id="id_equipment" class="form-control">
+                    <option value="">请先选择产线</option>
+                    {% if form.instance.equipment_id %}
+                    <option value="{{ form.instance.equipment_id }}" selected>{{ form.instance.equipment.name }}</option>
+                    {% endif %}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>开始日期 *</label>
+                {{ form.start_date }}
+            </div>
+            <div class="form-group">
+                <label>结束日期</label>
+                {{ form.end_date }}
+            </div>
+            <div class="form-group">
+                <label>保养频率 *</label>
+                {{ form.frequency }}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>接单用户组</label>
+                {{ form.assigned_group }}
+            </div>
+            <div class="form-group">
+                <label>建议接单人</label>
+                {{ form.suggested_assignee }}
+            </div>
+            <div class="form-group">
+                <label>指派保养工程师</label>
+                {{ form.assigned_to }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 保养清单 -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header">
+        <h3>📋 保养内容清单</h3>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addChecklistItem()">+ 添加项</button>
+    </div>
+    <div class="card-body">
+        <table class="data-table" id="checklistTable">
+            <thead>
+                <tr><th>#</th><th>内容</th><th>标准</th><th>结果</th><th>操作</th></tr>
+            </thead>
+            <tbody id="checklistBody">
+                <!-- dynamically filled -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="form-actions">
+    <button type="submit" class="btn btn-success btn-lg">💾 保存并生成任务</button>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let checklistItems = [];
+
+// 加载已有清单项
+try {
+    const existing = JSON.parse(document.getElementById('checklistItemsInput').value || '[]');
+    checklistItems = existing;
+} catch(e) { checklistItems = []; }
+
+function renderChecklist() {
+    const tbody = document.getElementById('checklistBody');
+    if (checklistItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;padding:20px;">暂无保养项，请点击"添加项"</td></tr>';
+    } else {
+        tbody.innerHTML = checklistItems.map((item, i) => `
+            <tr>
+                <td>${i+1}</td>
+                <td><input type="text" value="${item.content||''}" class="form-control" onchange="updateItem(${i},'content',this.value)"></td>
+                <td><input type="text" value="${item.standard||''}" class="form-control" onchange="updateItem(${i},'standard',this.value)"></td>
+                <td><select class="form-control" onchange="updateItem(${i},'result',this.value)">
+                    <option value="pending" ${(!item.result||item.result==='pending')?'selected':''}>待检查</option>
+                    <option value="pass" ${item.result==='pass'?'selected':''}>合格</option>
+                    <option value="fail" ${item.result==='fail'?'selected':''}>不合格</option>
+                </select></td>
+                <td><button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${i})">删除</button></td>
+            </tr>
+        `).join('');
+    }
+    document.getElementById('checklistItemsInput').value = JSON.stringify(checklistItems);
+}
+
+function addChecklistItem() {
+    checklistItems.push({content:'', standard:'', result:'pending', sort_order: checklistItems.length});
+    renderChecklist();
+}
+
+function updateItem(i, field, value) {
+    checklistItems[i][field] = value;
+    document.getElementById('checklistItemsInput').value = JSON.stringify(checklistItems);
+}
+
+function removeItem(i) {
+    checklistItems.splice(i, 1);
+    renderChecklist();
+}
+
+// 级联：车间→产线→设备
+document.getElementById('id_workshop').addEventListener('change', function() {
+    const wsId = this.value;
+    const lineSelect = document.getElementById('id_production_line');
+    const eqSelect = document.getElementById('id_equipment');
+    lineSelect.innerHTML = '<option value="">加载中...</option>';
+    eqSelect.innerHTML = '<option value="">请先选择产线</option>';
+    if (!wsId) { lineSelect.innerHTML = '<option value="">请先选择车间</option>'; return; }
+    fetch(`/web/lines-by-workshop/${wsId}/`)
+        .then(r => r.json())
+        .then(data => {
+            lineSelect.innerHTML = '<option value="">请选择产线</option>';
+            data.forEach(l => {
+                lineSelect.innerHTML += `<option value="${l.id}">${l.code} ${l.name}</option>`;
+            });
+            {% if form.instance.production_line_id %}
+            lineSelect.value = '{{ form.instance.production_line_id }}';
+            loadEquipment('{{ form.instance.production_line_id }}');
+            {% endif %}
+        });
+});
+
+document.getElementById('id_production_line').addEventListener('change', function() {
+    loadEquipment(this.value);
+});
+
+function loadEquipment(lineId) {
+    const eqSelect = document.getElementById('id_equipment');
+    if (!lineId) { eqSelect.innerHTML = '<option value="">请先选择产线</option>'; return; }
+    fetch(`/web/equipment-by-line/${lineId}/`)
+        .then(r => r.json())
+        .then(data => {
+            eqSelect.innerHTML = '<option value="">请选择设备</option>';
+            data.forEach(e => {
+                const sel = {% if form.instance.equipment_id %}(e.id == {{ form.instance.equipment_id }} ? ' selected' : ''){% else %}''{% endif %};
+                eqSelect.innerHTML += `<option value="${e.id}"${sel}>${e.code} ${e.name}</option>`;
+            });
+        });
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+    renderChecklist();
+    {% if form.instance.workshop_id %}
+    document.getElementById('id_workshop').value = '{{ form.instance.workshop_id }}';
+    document.getElementById('id_workshop').dispatchEvent(new Event('change'));
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+.handover-page {
+  min-height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #f3f8fc;
+}
+
+.form-card,
+.list-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(31, 95, 150, 0.08);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f5f96;
+  margin-bottom: 10px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border-bottom: 1px solid #f0f4f8;
+}
+
+.form-label {
+  width: 88px;
+  font-size: 14px;
+  color: #42586a;
+}
+
+.form-value {
+  flex: 1;
+  font-size: 14px;
+  color: #233;
+}
+
+.form-arrow {
+  color: #b3c4d1;
+  font-size: 20px;
+}
+
+.form-group {
+  padding-top: 12px;
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 14px;
+  color: #233;
+  box-sizing: border-box;
+}
+
+.form-input {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dce8f0;
+  border-radius: 8px;
+  background: #fafcff;
+}
+
+.form-textarea {
+  min-height: 72px;
+  padding: 10px;
+  border: 1px solid #dce8f0;
+  border-radius: 8px;
+  background: #fafcff;
+}
+
+.submit-btn {
+  margin-top: 16px;
+  height: 44px;
+  border-radius: 10px;
+  background: #2b7fc4;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clear-btn {
+  font-size: 12px;
+  color: #ff4d4f;
+}
+
+.empty {
+  padding: 28px 0;
+  text-align: center;
+  color: #8497a6;
+  font-size: 13px;
+}
+
+.record {
+  padding: 12px 0;
+  border-top: 1px solid #f0f4f8;
+}
+
+.record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.record-shift {
+  font-size: 15px;
+  font-weight: 600;
+  color: #233;
+}
+
+.record-time {
+  font-size: 11px;
+  color: #9aabb8;
+}
+
+.record-line,
+.record-content {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #5d7080;
+  line-height: 1.6;
+}
+
+.record-content.pending {
+  color: #d46b08;
+}

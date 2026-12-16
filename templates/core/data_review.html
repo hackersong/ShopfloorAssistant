@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+{% block title %}数据复盘{% endblock %}
+{% block content %}
+
+<style>
+/* ===== 级联选择器 ===== */
+.cascade-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.cascade-row label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.cascade-row select, .cascade-row .btn { height: 34px; font-size: 13px; padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px; }
+.cascade-row select { min-width: 140px; background: #fff; }
+.cascade-row select:disabled { background: #f5f5f5; color: #bbb; cursor: not-allowed; }
+
+/* ===== Modal 弹窗 ===== */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; }
+.modal-overlay.active { display: flex; }
+.modal-box { background: #fff; border-radius: 8px; width: 90%; max-width: 760px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.2); animation: modalIn 0.2s ease-out; }
+@keyframes modalIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { margin: 0; font-size: 15px; color: #333; }
+.modal-close { background: none; border: none; font-size: 20px; color: #999; cursor: pointer; padding: 0 4px; line-height: 1; }
+.modal-close:hover { color: #333; }
+.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+.modal-body .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-bottom: 16px; }
+.modal-body .info-grid .kv { font-size: 13px; }
+.modal-body .info-grid .kv .klabel { color: #999; font-size: 12px; }
+.modal-body .info-grid .kv .kval { color: #333; margin-top: 2px; word-break: break-all; }
+.modal-body .info-grid .kv.full { grid-column: 1 / -1; }
+.modal-body .section-title { font-weight: 600; font-size: 13px; color: #555; margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 1px solid #f0f0f0; }
+.modal-body .empty-hint { text-align: center; color: #bbb; padding: 16px; font-size: 13px; }
+.modal-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; text-align: right; }
+
+/* ===== Equipment Profile ===== */
+.equip-profile-section { display: none; margin-bottom: 24px; }
+.equip-profile-section.active { display: block; }
+.profile-card { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 6px; padding: 16px 20px; }
+.profile-card .equip-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-size: 13px; }
+.profile-card .equip-meta span { color: #666; }
+.profile-card .equip-meta b { color: #333; }
+.profile-card .tab-row { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 10px; }
+.profile-card .tab-btn { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 13px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+.profile-card .tab-btn:hover { color: #1890ff; }
+.profile-card .tab-btn.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 600; }
+.profile-card .tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; font-size: 10px; color: #fff; background: #bbb; margin-left: 4px; }
+.profile-card .tab-btn.active .tab-badge { background: #1890ff; }
+.profile-card .tab-body { display: none; max-height: 400px; overflow-y: auto; }
+.profile-card .tab-body.active { display: block; }
+</style>
+
+<div class="page-header">
+    <h2>数据复盘</h2>
+</div>
+
+<!-- ========== 级联筛选：工厂 → 车间 → 设备 ========== -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h4>🔍 单个设备档案查询</h4></div>
+    <div class="card-body">
+        <div class="cascade-row">
+            <div>
+                <label>工厂</label>
+                <select id="selFactory" onchange="onFactoryChange()">
+                    <option value="">-- 全部 --</option>
+                    {% for f in factories %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>车间</label>
+                <select id="selWorkshop" onchange="onWorkshopChange()" disabled>
+                    <option value="">-- 请先选工厂 --</option>
+                </select>
+            </div>
+            <div>
+                <label>设备</label>
+                <select id="selEquipment" onchange="onEquipmentChange()" disabled>
+                    <option value="">-- 请先选车间 --</option>
+                </select>
+            </div>
+            <div style="padding-top:20px;">
+                <button class="btn btn-primary btn-sm" id="btnViewProfile" onclick="viewProfile()" disabled>
+                    📋 查看档案
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 设备档案面板 ========== -->
+<div class="equip-profile-section" id="sectionProfile">
+    <div class="profile-card">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <h4 style="margin:0;font-size:16px;font-weight:600;">📋 单个设备档案查看</h4>
+            <button onclick="document.getElementById('sectionProfile').classList.remove('active');" style="background:none;border:1px solid #ddd;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;color:#999;">✕ 关闭</button>
+        </div>
+        <div class="equip-meta" id="equipMeta">加载中...</div>
+        <div class="tab-row">
+            <button class="tab-btn active" onclick="switchTab('maintenance')">
+                🔧 保养记录 <span class="tab-badge" id="badgeM">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('inspection')">
+                ✅ 点检记录 <span class="tab-badge" id="badgeI">0</span>
+            </button>
+            <button class="tab-btn" onclick="switchTab('repair')">
+                🛠 维修记录 <span class="tab-badge" id="badgeR">0</span>
+            </button>
+        </div>
+        <!-- 保养 -->
+        <div class="tab-body active" id="tabMaintenance">
+            <table class="data-table">
+                <thead><tr><th>日期</th><th>状态</th><th>工程师</th><th>备注</th><th>操作</th></tr></thead>
+                <tbody id="tbodyM"><tr><td colspan="5" style="text-align:center;color:#bbb;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+        <!-- 点检 -->
+        <div class="tab-body" id="tabInspection">
+            <table class="data-table">
+                <thead><tr><th>日期</th><th>频率</th><th>状态</th><th>触发维修</th><th>操作</th></tr></thead>
+                <tbody id="tbodyI"><tr><td colspan="5" style="text-align:center;color:#bbb;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+        <!-- 维修 -->
+        <div class="tab-body" id="tabRepair">
+            <table class="data-table">
+                <thead><tr><th>日期</th><th>故障描述</th><th>状态</th><th>工程师</th><th>评分</th><th>操作</th></tr></thead>
+                <tbody id="tbodyR"><tr><td colspan="6" style="text-align:center;color:#bbb;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 工厂数据统计 ========== -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h4>📊 工厂数据统计</h4></div>
+    <div class="card-body">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+            <span style="font-size:13px;color:#888;">统计周期：</span>
+            <select id="weekPicker" onchange="loadStats()" style="height:32px;font-size:13px;padding:0 10px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;">
+                <option value="all" selected>全部时间</option>
+                <option value="last7">最近7天</option>
+                <option value="last30">最近30天</option>
+            </select>
+            <span style="font-size:12px;color:#bbb;">切换周期后自动刷新图表</span>
+        </div>
+        <hr>
+        <div id="sectionStats">
+    <!-- 卡片1：故障统计 + Top5 -->
+    <div class="chart-grid">
+        <div class="chart-col">
+            <div class="card">
+                <div class="card-header"><h4>按车间故障统计</h4><small class="text-muted">点击柱子下钻产线</small></div>
+                <div class="card-body"><div class="chart-container"><canvas id="faultByWorkshopChart"></canvas></div></div>
+            </div>
+        </div>
+        <div class="chart-col">
+            <div class="card">
+                <div class="card-header"><h4>Top5 故障类型</h4><small class="text-muted">点击扇区查看设备</small></div>
+                <div class="card-body"><div class="chart-container"><canvas id="top5FaultChart"></canvas></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下钻快捷入口 -->
+    <div id="drillQuickLinks" style="margin:12px 0;display:flex;flex-wrap:wrap;gap:8px;"></div>
+
+    <!-- 下钻明细面板 -->
+    <div class="card" id="drillDownPanel" style="display:none;margin-bottom:16px;">
+        <div class="card-header">
+            <h4 id="drillDownTitle">下钻明细</h4>
+            <button class="btn btn-sm btn-outline" onclick="closeDrillDown()">← 返回图表</button>
+        </div>
+        <div class="card-body" id="drillDownContent"></div>
+    </div>
+
+    <!-- 卡片2：红牌Top3 + 工程师绩效 -->
+    <div class="chart-grid-sm">
+        <div class="chart-col-sm">
+            <div class="card">
+                <div class="card-header"><h4>红牌 Top3 区域</h4><small class="text-muted">点击查看问题详情</small></div>
+                <div class="card-body">
+                    <div class="chart-container-sm"><canvas id="redcardTop3Chart"></canvas></div>
+                    <div id="redcardBreakdown" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0;">
+                        <div id="redcardBreakdownContent"></div>
+                        <div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="document.getElementById('redcardBreakdown').style.display='none';">← 返回</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% if can_view_engineer_profile %}
+        <div class="chart-col-sm">
+            <div class="card">
+                <div class="card-header"><h4>维修工程师档案</h4></div>
+                <div class="card-body" id="engineerPerf"><div style="text-align:center;color:#999;">加载中...</div></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    </div><!-- /.card-body -->
+</div><!-- /.card 工厂数据统计 -->
+
+<!-- ========== Modal 弹窗：工单详情 ========== -->
+<div class="modal-overlay" id="taskModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="modalTitle">工单详情</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody">加载中...</div>
+        <div class="modal-footer">
+            <button class="btn btn-outline btn-sm" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ cascade_data|json_script:"cascade-data" }}
+<script>
+/* ===== 级联数据 ===== */
+var cascadeData = JSON.parse(document.getElementById('cascade-data').textContent);
+var allWorkshops = {% autoescape off %}[{% for w in workshops %}{id:{{ w.id }},name:'{{ w.name|escapejs }}',factory_id:{{ w.factory_id }}}{% if not forloop.last %},{% endif %}{% endfor %}]{% endautoescape %};
+
+/* ===== 级联选择器逻辑 ===== */
+function onFactoryChange() {
+    var fid = parseInt(document.getElementById('selFactory').value) || 0;
+    var wsSel = document.getElementById('selWorkshop');
+    var eqSel = document.getElementById('selEquipment');
+    var btn = document.getElementById('btnViewProfile');
+
+    // 清空车间、设备
+    wsSel.innerHTML = '<option value="">-- 选择车间 --</option>';
+    eqSel.innerHTML = '<option value="">-- 请先选车间 --</option>';
+    eqSel.disabled = true;
+    btn.disabled = true;
+
+    if (!fid) { wsSel.disabled = true; hideProfile(); return; }
+    wsSel.disabled = false;
+
+    // 筛选该工厂下的车间
+    var wsMap = {};
+    cascadeData.forEach(function(eq) {
+        if (eq.factory_id === fid && !wsMap[eq.workshop_id]) {
+            wsMap[eq.workshop_id] = eq.workshop_name;
+        }
+    });
+    Object.keys(wsMap).forEach(function(wid) {
+        wsSel.innerHTML += '<option value="'+wid+'">'+wsMap[wid]+'</option>';
+    });
+}
+
+function onWorkshopChange() {
+    var wid = parseInt(document.getElementById('selWorkshop').value) || 0;
+    var eqSel = document.getElementById('selEquipment');
+    var btn = document.getElementById('btnViewProfile');
+
+    eqSel.innerHTML = '<option value="">-- 选择设备 --</option>';
+    eqSel.disabled = true;
+    btn.disabled = true;
+
+    if (!wid) { hideProfile(); return; }
+    eqSel.disabled = false;
+
+    // 筛选该车间下的设备
+    cascadeData.forEach(function(eq) {
+        if (eq.workshop_id === wid) {
+            eqSel.innerHTML += '<option value="'+eq.equipment_id+'">'+eq.equipment_code+' '+eq.equipment_name+'</option>';
+        }
+    });
+}
+
+function onEquipmentChange() {
+    document.getElementById('btnViewProfile').disabled =
+        !document.getElementById('selEquipment').value;
+}
+
+function viewProfile() {
+    var eqId = document.getElementById('selEquipment').value;
+    if (!eqId) return;
+    loadProfile(parseInt(eqId));
+}
+
+function hideProfile() {
+    document.getElementById('sectionProfile').classList.remove('active');
+    cachedProfile = null;
+}
+
+/* ===== 设备档案 ===== */
+var cachedProfile = null;
+
+function loadProfile(equipmentId) {
+    document.getElementById('sectionProfile').classList.add('active');
+    // 重置Tab到保养
+    switchTab('maintenance');
+    // 标记加载中
+    ['M','I','R'].forEach(function(t) {
+        document.getElementById('tbody'+t).innerHTML = '<tr><td colspan="'+(t==='R'?6:5)+'" style="text-align:center;color:#bbb;">加载中...</td></tr>';
+    });
+    document.getElementById('badgeM').textContent = '...';
+    document.getElementById('badgeI').textContent = '...';
+    document.getElementById('badgeR').textContent = '...';
+    document.getElementById('equipMeta').textContent = '加载中...';
+
+    fetch('/data-review/fault-breakdown/?type=equipment_profile&id=' + equipmentId)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) { alert(data.error); return; }
+            cachedProfile = data;
+            var eq = data.equipment;
+            document.getElementById('equipMeta').innerHTML =
+                '<b>编码：</b>' + eq.code + '&nbsp;&nbsp;<b>名称：</b>' + eq.name +
+                '&nbsp;&nbsp;<b>车间：</b>' + eq.workshop + '&nbsp;&nbsp;<b>产线：</b>' + eq.line +
+                '&nbsp;&nbsp;<b>工厂：</b>' + eq.factory;
+            document.getElementById('badgeM').textContent = data.maintenance_tasks.length;
+            document.getElementById('badgeI').textContent = data.inspection_tasks.length;
+            document.getElementById('badgeR').textContent = data.repair_tasks.length;
+            renderProfileTables();
+        })
+        .catch(function() { alert('加载设备档案失败'); });
+}
+
+function renderProfileTables() {
+    if (!cachedProfile) return;
+    var d = cachedProfile;
+    // 保养
+    var mh = d.maintenance_tasks.map(function(t, i) {
+        return '<tr><td>'+t.date+'</td><td>'+t.status+'</td><td>'+t.engineer+'</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+t.notes+'</td><td><button class="btn btn-sm" style="font-size:11px;padding:2px 8px;background:#1890ff;color:#fff;border:none;border-radius:3px;cursor:pointer;" onclick="openTaskDetail(\'maintenance\','+t.id+')">查看详情</button></td></tr>';
+    }).join('');
+    document.getElementById('tbodyM').innerHTML = mh || '<tr><td colspan="5" style="text-align:center;color:#999;">暂无保养记录</td></tr>';
+
+    // 点检
+    var insp = d.inspection_tasks.map(function(t, i) {
+        return '<tr><td>'+t.date+'</td><td>'+t.frequency+'</td><td>'+t.status+'</td><td>'+t.triggers_repair+'</td><td><button class="btn btn-sm" style="font-size:11px;padding:2px 8px;background:#1890ff;color:#fff;border:none;border-radius:3px;cursor:pointer;" onclick="openTaskDetail(\'inspection\','+t.id+')">查看详情</button></td></tr>';
+    }).join('');
+    document.getElementById('tbodyI').innerHTML = insp || '<tr><td colspan="5" style="text-align:center;color:#999;">暂无点检记录</td></tr>';
+
+    // 维修
+    var rep = d.repair_tasks.map(function(t, i) {
+        return '<tr><td>'+t.date+'</td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+t.fault_description+'</td><td>'+t.status+'</td><td>'+t.engineer+'</td><td>'+t.score+'</td><td><button class="btn btn-sm" style="font-size:11px;padding:2px 8px;background:#1890ff;color:#fff;border:none;border-radius:3px;cursor:pointer;" onclick="openTaskDetail(\'repair\','+t.id+')">查看详情</button></td></tr>';
+    }).join('');
+    document.getElementById('tbodyR').innerHTML = rep || '<tr><td colspan="6" style="text-align:center;color:#999;">暂无维修记录</td></tr>';
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.profile-card .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.profile-card .tab-body').forEach(function(b) { b.classList.remove('active'); });
+    if (tab === 'maintenance') {
+        document.querySelector('.profile-card .tab-btn:nth-child(1)').classList.add('active');
+        document.getElementById('tabMaintenance').classList.add('active');
+    } else if (tab === 'inspection') {
+        document.querySelector('.profile-card .tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('tabInspection').classList.add('active');
+    } else {
+        document.querySelector('.profile-card .tab-btn:nth-child(3)').classList.add('active');
+        document.getElementById('tabRepair').classList.add('active');
+    }
+}
+
+/* ===== Modal 弹窗 ===== */
+function openTaskDetail(taskType, taskId) {
+    document.getElementById('modalTitle').textContent = '加载中...';
+    document.getElementById('modalBody').innerHTML = '<div style="text-align:center;padding:30px;color:#999;">加载中...</div>';
+    document.getElementById('taskModal').classList.add('active');
+
+    fetch('/data-review/fault-breakdown/?type=task_detail&id=' + taskId + '&task_type=' + taskType)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) { document.getElementById('modalBody').innerHTML = '<p style="color:red;">'+data.error+'</p>'; return; }
+            renderModalContent(data);
+        })
+        .catch(function() { document.getElementById('modalBody').innerHTML = '<p style="color:red;">加载失败</p>'; });
+}
+
+function renderModalContent(data) {
+    document.getElementById('modalTitle').textContent = data.title;
+    var html = '<div class="info-grid">';
+    data.info.forEach(function(kv) {
+        var cls = kv.label.length > 8 ? ' full' : '';
+        html += '<div class="kv'+cls+'"><div class="klabel">'+kv.label+'</div><div class="kval">'+kv.value+'</div></div>';
+    });
+    html += '</div>';
+
+    // 保养/点检 检查清单
+    if (data.checklist && data.checklist.length > 0) {
+        html += '<div class="section-title">检查清单</div>';
+        html += '<table class="data-table" style="font-size:12px;"><thead><tr><th>#</th><th>检查内容</th><th>标准</th><th>结果</th><th>备注</th></tr></thead><tbody>';
+        data.checklist.forEach(function(item, i) {
+            var resultCls = item.result === '合格' || item.result === 'pass' ? 'color:#52c41a;' : (item.result === '不合格' || item.result === 'fail' ? 'color:#f5222d;' : '');
+            html += '<tr><td>'+(i+1)+'</td><td>'+item.content+'</td><td>'+item.standard+'</td><td style="'+resultCls+'font-weight:600;">'+item.result+'</td><td>'+item.remark+'</td></tr>';
+        });
+        html += '</tbody></table>';
+    }
+
+    // 维修记录
+    if (data.records && data.records.length > 0) {
+        html += '<div class="section-title">维修记录</div>';
+        html += '<table class="data-table" style="font-size:12px;"><thead><tr><th>#</th><th>工程师</th><th>开始时间</th><th>结束时间</th><th>时长</th><th>是否重修</th></tr></thead><tbody>';
+        data.records.forEach(function(rec, i) {
+            html += '<tr><td>'+(i+1)+'</td><td>'+rec.engineer+'</td><td>'+rec.start_time+'</td><td>'+rec.end_time+'</td><td>'+rec.duration+'</td><td>'+rec.is_rework+'</td></tr>';
+        });
+        html += '</tbody></table>';
+    }
+
+    document.getElementById('modalBody').innerHTML = html;
+}
+
+function closeModal() {
+    document.getElementById('taskModal').classList.remove('active');
+}
+
+// 点击遮罩关闭弹窗
+document.getElementById('taskModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+/* ===== Chart 基础配置 ===== */
+var chartBaseOpts = { responsive: true, maintainAspectRatio: false };
+var chartColors = ['#1890ff','#52c41a','#faad14','#f5222d','#722ed1','#13c2c2','#eb2f96','#fa8c16','#a0d911','#2f54eb'];
+
+/* ===== 图表实例 ===== */
+var faultByWorkshopChart, top5FaultChart, redcardTop3Chart;
+var currentFaultStats;
+
+/* ===== 工厂统计 ===== */
+function getWeekStartStr() {
+    var val = document.getElementById('weekPicker').value;
+    if (val === 'all' || val === '') return 'all';
+    if (val === 'last7') return 'last7';
+    if (val === 'last30') return 'last30';
+    return val;
+}
+
+function loadStats() {
+    fetch('/data-review/stats/?week_start=' + getWeekStartStr())
+        .then(function(r) { return r.json(); })
+        .then(function(stats) {
+            currentFaultStats = stats.fault_stats;
+            renderFaultByWorkshop(stats.fault_stats.workshops);
+            renderTop5Faults(stats.top5_faults);
+            renderRedcardTop3(stats.redcard_top3);
+            renderEngineerPerf(stats.engineer_performance);
+            renderDrillQuickLinks(stats.fault_stats.workshops);
+        })
+        .catch(function() { console.error('加载统计数据失败'); });
+}
+
+function renderFaultByWorkshop(workshops) {
+    if (faultByWorkshopChart) faultByWorkshopChart.destroy();
+    if (!workshops || workshops.length===0){faultByWorkshopChart=null;return;}
+    faultByWorkshopChart = new Chart(document.getElementById('faultByWorkshopChart'), {
+        type: 'bar',
+        data: { labels: workshops.map(function(w){return w.name;}), datasets: [{ label:'故障数量', data:workshops.map(function(w){return w.count;}), backgroundColor:chartColors.slice(0,workshops.length), borderWidth:1 }] },
+        options: Object.assign({}, chartBaseOpts, {
+            plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(ctx){return '故障数: '+ctx.raw+' (点击下钻)';}}}},
+            scales:{y:{beginAtZero:true,ticks:{stepSize:1}}},
+            onClick: function(e, elements, chart) {
+                if (elements.length > 0) { var w = workshops[elements[0].index]; drillDown(w.id, w.name, 'line'); }
+            }
+        })
+    });
+}
+
+function renderTop5Faults(data) {
+    if (top5FaultChart) top5FaultChart.destroy();
+    if (!data || data.length===0){top5FaultChart=null;return;}
+    top5FaultChart = new Chart(document.getElementById('top5FaultChart'), {
+        type: 'doughnut',
+        data: { labels: data.map(function(d){return d.name.length>18?d.name.slice(0,18)+'...':d.name;}), datasets: [{ label:'次数', data:data.map(function(d){return d.count;}), backgroundColor:chartColors.slice(0,data.length), borderWidth:2, hoverBorderWidth:4 }] },
+        options: Object.assign({}, chartBaseOpts, {
+            plugins:{tooltip:{callbacks:{afterLabel:function(ctx){return '设备: '+(data[ctx.dataIndex].equipment||[]).join(', ');},label:function(ctx){return ctx.label+' : '+ctx.raw+' 次 (点击查看明细)';}}},legend:{position:'bottom',labels:{boxWidth:12,padding:8,font:{size:11}}}},
+            onClick: function(e, elements) { if (elements.length>0) showFaultTypeBreakdown(data[elements[0].index]); }
+        })
+    });
+}
+
+function renderRedcardTop3(data) {
+    if (redcardTop3Chart) redcardTop3Chart.destroy();
+    if (!data || data.length===0){redcardTop3Chart=null;return;}
+    redcardTop3Chart = new Chart(document.getElementById('redcardTop3Chart'), {
+        type: 'bar',
+        data: { labels: data.map(function(d){return d.name;}), datasets: [{ label:'红牌数量', data:data.map(function(d){return d.count;}), backgroundColor:'#FF6384', borderWidth:1 }] },
+        options: Object.assign({}, chartBaseOpts, {
+            indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(ctx){return '红牌: '+ctx.raw+' 张 (点击查看明细)';}}}},
+            scales:{x:{beginAtZero:true,ticks:{stepSize:1}}},
+            onClick: function(e, elements, chart) { if (elements.length>0) showRedcardBreakdown(data[elements[0].index]); }
+        })
+    });
+}
+
+function renderEngineerPerf(data) {
+    var el = document.getElementById('engineerPerf');
+    if (!el) return;
+    if (!data || data.length===0) { el.innerHTML='<div style="text-align:center;color:#999;padding:20px;">暂无数据</div>'; return; }
+    var rows = data.map(function(e, i) {
+        return '<tr><td>'+(i+1)+'</td><td>'+e.name+'</td><td>'+e.total_hours+'h</td><td>'+e.equipment_count+'</td><td style="color:'+(e.avg_score>=4?'#52c41a':e.avg_score>=3?'#faad14':'#f5222d')+'">'+e.avg_score+'</td></tr>';
+    }).join('');
+    el.innerHTML = '<table class="data-table" style="font-size:12px;"><thead><tr><th>#</th><th>工程师</th><th>维修工时</th><th>设备数</th><th>平均评分</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+/* ===== 下钻面板 ===== */
+function drillDown(workshopId, workshopName, level) {
+    var panel = document.getElementById('drillDownPanel'),
+        title = document.getElementById('drillDownTitle'),
+        content = document.getElementById('drillDownContent');
+    title.textContent = '车间：' + workshopName;
+    content.innerHTML = '<div style="text-align:center;padding:20px;">加载中...</div>';
+    panel.style.display = 'block';
+
+    fetch('/data-review/fault-breakdown/?type=line&id='+workshopId+'&week_start='+getWeekStartStr())
+        .then(function(r){return r.json();})
+        .then(function(lines){
+            if (!lines||lines.length===0){content.innerHTML='<span style="color:#999;">该车间暂无故障产线</span>';return;}
+            var rows = lines.map(function(l){return '<tr><td>'+l.line_name+'</td><td style="text-align:center;">'+l.fault_count+'</td><td><button class="btn btn-sm" style="font-size:11px;padding:2px 8px;background:#1890ff;color:#fff;border:none;border-radius:3px;cursor:pointer;" onclick="drillDownEquipment('+l.line_id+',\''+l.line_name+'\')">设备明细</button></td></tr>';}).join('');
+            content.innerHTML = '<table class="data-table" style="font-size:12px;"><thead><tr><th>产线名称</th><th style="text-align:center;">故障数</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table>';
+            content.innerHTML += '<div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="closeDrillDown()">← 返回</button></div>';
+        });
+}
+
+function drillDownEquipment(lineId, lineName) {
+    var content = document.getElementById('drillDownContent');
+    content.innerHTML = '<div style="text-align:center;padding:20px;">加载中...</div>';
+
+    fetch('/data-review/fault-breakdown/?type=equipment&id='+lineId+'&week_start='+getWeekStartStr())
+        .then(function(r){return r.json();})
+        .then(function(equipments){
+            document.getElementById('drillDownTitle').textContent = '产线：' + lineName + ' — 设备明细';
+            if (!equipments||equipments.length===0){content.innerHTML='<span style="color:#999;">该产线暂无故障设备</span>';return;}
+            var rows = equipments.map(function(eq){return '<tr><td>'+eq.equipment_name+'</td><td style="text-align:center;">'+eq.fault_count+'</td><td><button class="btn btn-sm" style="font-size:11px;padding:2px 8px;background:#1890ff;color:#fff;border:none;border-radius:3px;cursor:pointer;" onclick="drillDownEquipmentDetail('+eq.equipment_id+',\''+eq.equipment_name+'\')">故障明细</button></td></tr>';}).join('');
+            content.innerHTML = '<table class="data-table" style="font-size:12px;"><thead><tr><th>设备名称</th><th style="text-align:center;">故障数</th><th>操作</th></tr></thead><tbody>'+rows+'</tbody></table>';
+            content.innerHTML += '<div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="drillDown('+(equipments[0]||{}).workshop_id||0+',\''+((document.getElementById('drillDownTitle').textContent.match(/车间：(.+)/)||[])[1]||'')+'\',\'line\')">← 返回产线</button></div>';
+        });
+}
+
+function drillDownEquipmentDetail(equipmentId, equipmentName) {
+    var content = document.getElementById('drillDownContent');
+    content.innerHTML = '<div style="text-align:center;padding:20px;">加载中...</div>';
+
+    fetch('/data-review/fault-breakdown/?type=equipment_detail&id='+equipmentId+'&week_start='+getWeekStartStr())
+        .then(function(r){return r.json();})
+        .then(function(data){
+            document.getElementById('drillDownTitle').textContent = '设备：' + equipmentName + ' — 故障详情';
+            if (!data.top_faults||data.top_faults.length===0){content.innerHTML='<span style="color:#999;">该设备暂无故障记录</span>';return;}
+            var rows = data.top_faults.map(function(f){return '<tr><td>'+f.fault_description+'</td><td style="text-align:center;">'+f.count+'</td></tr>';}).join('');
+            content.innerHTML = '<table class="data-table" style="font-size:12px;"><thead><tr><th>故障描述</th><th style="text-align:center;">次数</th></tr></thead><tbody>'+rows+'</tbody></table>';
+            content.innerHTML += '<div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="drillDownEquipment('+data.equipment_id+',\''+data.equipment_name+'\')">← 返回设备</button></div>';
+        });
+}
+
+function closeDrillDown() { document.getElementById('drillDownPanel').style.display = 'none'; }
+
+/* ===== 故障类型下钻 ===== */
+function showFaultTypeBreakdown(item) {
+    var panel = document.getElementById('drillDownPanel'),
+        title = document.getElementById('drillDownTitle'),
+        content = document.getElementById('drillDownContent');
+    title.textContent = '故障类型：' + item.name + '（共 '+item.count+' 次）';
+    var eqList = item.equipment || [];
+    content.innerHTML = eqList.length===0
+        ? '<span style="color:#999;">暂无关联设备</span>'
+        : '<table class="data-table" style="font-size:12px;"><thead><tr><th>#</th><th>涉及设备</th></tr></thead><tbody>'+eqList.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+e+'</td></tr>';}).join('')+'</tbody></table>';
+    content.innerHTML += '<div style="margin-top:8px;"><button class="btn btn-sm btn-outline" onclick="closeDrillDown()">← 返回</button></div>';
+    panel.style.display = 'block';
+}
+
+/* ===== 红牌下钻（独立面板，位于红牌卡片内） ===== */
+function showRedcardBreakdown(item) {
+    var panel = document.getElementById('redcardBreakdown'),
+        content = document.getElementById('redcardBreakdownContent');
+    content.innerHTML = '<div style="text-align:center;padding:20px;">加载中...</div>';
+    panel.style.display = 'block';
+    panel.scrollIntoView({behavior:'smooth'});
+
+    fetch('/data-review/fault-breakdown/?type=redcard&id='+item.line_id+'&week_start='+getWeekStartStr())
+        .then(function(r){return r.json();})
+        .then(function(tasks){
+            if (!tasks||tasks.length===0){content.innerHTML='<span style="color:#999;">暂无红牌明细</span>';return;}
+            var rows = tasks.map(function(t,i){return '<tr><td>'+(i+1)+'</td><td>'+t.problem_description+'</td><td>'+(t.resolution_detail||'-')+'</td><td style="white-space:nowrap;">'+t.date+'</td></tr>';}).join('');
+            content.innerHTML = '<table class="data-table" style="font-size:12px;"><thead><tr><th>#</th><th>问题描述</th><th>解决详情</th><th>日期</th></tr></thead><tbody>'+rows+'</tbody></table>';
+        });
+}
+
+/* ===== 车间快捷入口 ===== */
+function renderDrillQuickLinks(workshops) {
+    var el = document.getElementById('drillQuickLinks');
+    if (!workshops||workshops.length===0){el.innerHTML='';return;}
+    el.innerHTML = '<span style="font-size:12px;color:#888;line-height:28px;">快捷入口：</span>'+
+        workshops.map(function(w){return '<button class="btn btn-xs btn-outline" style="font-size:11px;padding:3px 10px;" onclick="drillDown('+w.id+',\''+w.name+'\',\'line\')">'+w.name+'（'+w.count+'起）</button>';}).join('');
+}
+
+/* ===== 初始化 ===== */
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats();
+    // 点击弹窗外部区域关闭
+    document.getElementById('taskModal').addEventListener('click', function(e) { if (e.target===this) closeModal(); });
+});
+</script>
+{% endblock %}

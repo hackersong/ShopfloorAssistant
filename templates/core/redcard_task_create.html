@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>创建红牌任务</h1>
+    <a href="{% url 'redcard_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>红牌信息</h3></div>
+    <div class="card-body">
+        <p style="color:#666;margin-bottom:16px;">在车间发现的任何问题都可以通过红牌提出，系统会自动指派给对应产线的班长处理。</p>
+        <div class="form-row">
+            <div class="form-group"><label>日期 *</label>{{ form.date }}</div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>车间 *</label>{{ form.workshop }}</div>
+            <div class="form-group"><label>产线 *</label>{{ form.production_line }}</div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>问题描述 *</label>{{ form.problem_description }}</div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>接单用户组</label>{{ form.assigned_group }}</div>
+            <div class="form-group"><label>建议接单人</label>{{ form.suggested_assignee }}</div>
+        </div>
+        <div class="form-group">
+            <label>上传图片/文档</label>
+            <input type="file" name="attachments" multiple accept="image/*,.pdf,.doc,.docx" class="form-control">
+        </div>
+    </div>
+</div>
+{% include 'core/_task_checklist_table.html' %}
+<div class="form-actions">
+    <button type="submit" class="btn btn-danger btn-lg">🔴 提交红牌</button>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('id_workshop').addEventListener('change', function() {
+    const wsId = this.value;
+    const ls = document.getElementById('id_production_line');
+    if(!wsId){ls.innerHTML='<option value="">请先选择车间</option>';return;}
+    fetch(`/web/lines-by-workshop/${wsId}/`).then(r=>r.json()).then(data=>{
+        ls.innerHTML='<option value="">请选择产线</option>';
+        data.forEach(l=>ls.innerHTML+=`<option value="${l.id}">${l.code} ${l.name} (班长: ${l.leader_id||'无'})</option>`);
+    });
+});
+</script>
+{% endblock %}

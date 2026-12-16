@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>点检任务详情 #{{ task.id }}</h1>
+    <a href="{% url 'inspection_task_list' %}" class="btn">← 返回</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>基本信息</h3></div>
+    <div class="card-body">
+        <table class="info-table">
+            <tr><th>点检日期</th><td>{{ task.date }}</td><th>状态</th><td>{{ task.get_status_display }}</td></tr>
+            <tr><th>车间</th><td>{{ task.workshop.name }}</td><th>产线</th><td>{{ task.production_line.name }}</td></tr>
+            <tr><th>设备</th><td>{{ task.equipment.name }}</td><th>频率</th><td>{{ task.get_frequency_display }}</td></tr>
+            <tr><th>执行时间</th><td>{{ task.execution_time }}</td><th>指派</th><td>{{ task.assigned_to|default:'未指派' }}</td></tr>
+            {% if task.triggers_repair %}<tr><th colspan="4" style="color:red;">⚠ 已触发维修任务</th></tr>{% endif %}
+        </table>
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>✅ 点检清单</h3></div>
+    <div class="card-body">
+        <table class="data-table">
+            <thead><tr><th>#</th><th>点检内容</th><th>标准</th><th>结果</th><th>备注</th></tr></thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ r.content }}</td>
+                    <td>{{ r.standard }}</td>
+                    <td>
+                        <select name="result_{{ r.id }}" class="form-control">
+                            <option value="pending" {% if r.result == 'pending' %}selected{% endif %}>待检</option>
+                            <option value="pass" {% if r.result == 'pass' %}selected{% endif %}>✅ 合格</option>
+                            <option value="fail" {% if r.result == 'fail' %}selected{% endif %}>❌ 不合格</option>
+                            <option value="na" {% if r.result == 'na' %}selected{% endif %}>N/A</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="remark_{{ r.id }}" value="{{ r.remark }}" class="form-control"></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center;color:#999;">无点检项目</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><h3>📎 附件</h3></div>
+    <div class="card-body">
+        <input type="file" name="attachments" multiple class="form-control">
+        {% if task.attachments.exists %}
+        <div class="attachments" style="margin-top:10px;">
+            {% for att in task.attachments.all %}
+            <div class="attachment-item">
+                {% if att.is_image %}<img src="/media/uploads/{{ att.file.name }}" width="80">{% endif %}
+                <a href="/media/uploads/{{ att.file.name }}" target="_blank">{{ att.filename }}</a>
+                <button type="button" onclick="delAtt({{ att.id }})" class="btn btn-sm btn-danger">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+    {% if task.status == 'pending' %}
+    <button type="submit" name="action" value="start" class="btn btn-warning">▶ 开始点检</button>
+    {% endif %}
+    {% if task.status == 'in_progress' or task.status == 'pending' %}
+    <button type="submit" name="action" value="submit" class="btn btn-success">✅ 提交点检结果</button>
+    {% endif %}
+    {% if 'admin' in roles or 'equipment' in roles %}
+    <button type="submit" name="action" value="disable" class="btn btn-danger">停用</button>
+    {% if task.status != 'done' %}
+    <button type="submit" name="action" value="delete" class="btn btn-danger" onclick="return confirm('确认删除？')">删除</button>
+    {% endif %}
+    {% endif %}
+</div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+function delAtt(id) { if(!confirm('删除？'))return; fetch(`/attachment/${id}/delete/`,{method:'POST',headers:{'X-CSRFToken':document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1]||''}}).then(()=>location.reload()); }
+</script>
+{% endblock %}

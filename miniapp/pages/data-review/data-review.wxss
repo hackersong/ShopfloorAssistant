@@ -1,0 +1,25 @@
+.perf-head,
+.perf-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f7fa;
+  font-size: 12px;
+}
+
+.perf-head {
+  color: #8497a6;
+  font-weight: 600;
+  background: #fafcff;
+}
+
+.perf-name {
+  flex: 1.4;
+  color: #233;
+}
+
+.perf-cell {
+  flex: 1;
+  text-align: center;
+  color: #5d7080;
+}

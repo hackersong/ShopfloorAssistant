@@ -1,0 +1,75 @@
+<view class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{task.title || '加载中...'}}</view><text class="badge badge-progress">{{task.status_label}}</text></view>
+    <view class="card-body">
+      <view class="list-item-desc">{{task.workshop}} {{task.line ? '/ ' + task.line : ''}} · {{task.date}}</view>
+      <view class="list-item-desc">{{L["路线"]}}：{{task.route || '未设置'}} · {{L["负责人"]}}：{{task.assigned || '未指派'}}</view>
+      <view wx:if="{{task.assigned_group || task.suggested_assignee}}" class="list-item-desc">{{L["接单用户组"]}}：{{task.assigned_group || '未指定'}} · {{L["建议接单人"]}}：{{task.suggested_assignee || '未指定'}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["现场检查清单"]}}</view></view>
+    <view class="card-body" style="padding:0;">
+      <view wx:for="{{task.checklist}}" wx:key="id" class="list-item">
+        <view class="list-item-content">
+          <view class="list-item-title">{{item.content}}</view>
+          <view class="list-item-desc">{{item.standard}}</view>
+        </view>
+        <picker mode="selector" range="{{resultOptions}}" value="{{item.resultIndex}}" data-id="{{item.id}}" bindchange="onResultChange">
+          <view class="picker-select">
+            <text class="picker-text">{{item.resultLabel}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+      <view style="padding:12px 16px;"><view class="btn btn-primary btn-block" bindtap="saveChecklist">{{L.saveChecklist}}</view></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["发现问题"]}}</view><text class="badge badge-pending">{{task.findings.length || 0}} 项</text></view>
+    <view class="card-body" style="padding:0;">
+      <view wx:for="{{task.findings}}" wx:key="id" class="list-item">
+        <view class="list-item-content">
+          <view class="list-item-title">{{item.description}}</view>
+          <view class="list-item-desc">{{item.status_label}} · {{L.follower}}：{{item.assigned || '未指派'}} · 期望完成：{{item.due_date || '未设置'}}</view>
+        </view>
+      </view>
+      <view class="form-group" style="padding:8px 16px 0;">
+        <input class="form-input" placeholder="{{L.findingDesc}}" value="{{finding}}" bindinput="onFindingInput" />
+      </view>
+      <view class="form-group" style="padding:8px 16px 0;">
+        <picker mode="selector" range="{{severityOptions}}" value="{{severityIndex}}" bindchange="onSeverityChange">
+          <view class="form-row">
+            <view class="form-label">{{L["问题等级"]}}</view>
+            <view class="form-value">{{severityOptions[severityIndex]}}</view>
+            <view class="form-arrow">›</view>
+          </view>
+        </picker>
+      </view>
+      <view class="form-group" style="padding:0 16px;">
+        <picker mode="selector" range="{{userNames}}" value="{{userIndex}}" bindchange="onUserChange">
+          <view class="form-row">
+            <view class="form-label">{{L.follower}}</view>
+            <view class="form-value">{{userNames[userIndex]}}</view>
+            <view class="form-arrow">›</view>
+          </view>
+        </picker>
+      </view>
+      <view class="form-group" style="padding:0 16px;">
+        <picker mode="date" value="{{dueDate}}" bindchange="onDueDateChange">
+          <view class="form-row">
+            <view class="form-label">{{L.expectedDate}}</view>
+            <view class="form-value">{{dueDate || '请选择日期'}}</view>
+            <view class="form-arrow">›</view>
+          </view>
+        </picker>
+      </view>
+      <view style="padding:8px 16px 12px;"><view class="btn btn-primary btn-sm" bindtap="addFinding">{{L.addFinding}}</view></view>
+    </view>
+  </view>
+
+  <view wx:if="{{task.status !== 'done'}}" class="btn btn-outline btn-block" style="margin:12px 0;" bindtap="complete">{{L.completeWalk}}</view>
+</view>
+<include src="/pages/common/task-extras.wxml" />

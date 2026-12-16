@@ -1,0 +1,87 @@
+<view wx:if="{{task}}" class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["🛠 维修工单详情"]}}</view></view>
+    <view class="card-body">
+      <view class="info-grid">
+        <view class="info-item"><text class="info-label">{{L["设备"]}}</text><view class="info-value">{{task.equipment.name}}({{task.equipment.code}})</view></view>
+        <view class="info-item"><text class="info-label">{{L["状态"]}}</text><text class="badge badge-{{task.status === 'passed' || task.status === 'resolved' ? 'done' : task.status === 'pending' ? 'pending' : 'progress'}}">{{task.status_label}}</text></view>
+        <view class="info-item"><text class="info-label">{{L["车间"]}}</text><view class="info-value">{{task.workshop.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["产线"]}}</text><view class="info-value">{{task.line.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["报修人"]}}</text><view class="info-value">{{task.created_by.name}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["维修人"]}}</text><view class="info-value">{{task.assigned_to.name || '-'}}</view></view>
+        <view class="info-item"><text class="info-label">{{L["日期"]}}</text><view class="info-value">{{task.date}}</view></view>
+        <view wx:if="{{task.estimated_duration}}" class="info-item"><text class="info-label">{{L["预计时长"]}}</text><view class="info-value">{{task.estimated_duration}}</view></view>
+        <view wx:if="{{task.total_repair_time}}" class="info-item"><text class="info-label">{{L["总工时"]}}</text><view class="info-value">{{task.total_repair_time}}</view></view>
+        <view wx:if="{{task.service_score !== null && task.service_score !== undefined}}" class="info-item"><text class="info-label">{{L["服务评分"]}}</text><view class="info-value">{{task.service_score}}/5</view></view>
+      </view>
+
+      <view style="margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0;">
+        <view style="font-size:13px;color:#666;font-weight:600;">{{L["故障描述"]}}</view>
+        <view style="font-size:14px;margin-top:4px;">{{task.fault_description || '-'}}</view>
+        <view wx:if="{{task.possible_cause}}" style="margin-top:6px;font-size:13px;color:#999;">{{L["可能原因"]}}：{{task.possible_cause}}</view>
+        <view wx:if="{{task.solution}}" style="margin-top:8px;font-size:13px;color:#666;font-weight:600;">{{L.solution}}</view>
+        <view wx:if="{{task.solution}}" style="font-size:14px;margin-top:4px;">{{task.solution}}</view>
+        <view wx:if="{{task.consumed_parts}}" style="margin-top:8px;font-size:13px;color:#666;font-weight:600;">{{L.consumedParts}}</view>
+        <view wx:if="{{task.consumed_parts}}" style="font-size:14px;margin-top:4px;">{{task.consumed_parts}}</view>
+        <view wx:if="{{task.acceptance_result}}" style="margin-top:8px;font-size:13px;color:#666;">{{L["验收结果"]}}：{{task.acceptance_result === 'passed' ? '验收通过' : task.acceptance_result === 'failed' ? '返修' : '待验收'}}</view>
+      </view>
+
+      <view wx:if="{{task.repair_records && task.repair_records.length}}" style="margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0;">
+        <view style="font-size:13px;color:#666;font-weight:600;margin-bottom:8px;">{{L["维修记录"]}}</view>
+        <block wx:for="{{task.repair_records}}" wx:key="id">
+          <view style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#666;">
+            <text>{{item.engineer_name}}</text>
+            <text>{{item.start_time}} ~ {{item.end_time || '进行中'}}</text>
+            <text wx:if="{{item.is_rework}}" style="color:#f5222d;">{{L["[返修]"]}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{task.status !== 'passed' && task.status !== 'resolved'}}" class="card" style="padding:12px 16px;">
+    <view wx:if="{{task.status === 'pending'}}">
+      <view class="btn btn-primary btn-block" data-action="accept" bindtap="doAction">{{L["接单"]}}</view>
+    </view>
+    <view wx:if="{{task.status === 'accepted'}}">
+      <view class="btn btn-primary btn-block" data-action="start" bindtap="doAction">{{L["开始维修"]}}</view>
+    </view>
+    <view wx:if="{{task.status === 'repairing'}}">
+      <view class="form-group">
+        <view class="form-label">{{L.solution}} *</view>
+        <textarea class="form-textarea" value="{{solution}}" bindinput="onSolutionInput" placeholder="请填写{{L.solution}}" />
+      </view>
+      <view class="form-group">
+        <view class="form-label">{{L.consumedParts}} *</view>
+        <textarea class="form-textarea" value="{{consumedParts}}" bindinput="onPartsInput" placeholder="请填写{{L.consumedParts}}，没有请填“无”" />
+      </view>
+      <view class="btn btn-primary btn-block" bindtap="submitAcceptance" style="margin-bottom:8px;">{{L.finishRepair}}</view>
+      <view class="btn btn-outline btn-block" data-action="suspend" bindtap="doAction">{{L["挂起"]}}</view>
+    </view>
+    <view wx:if="{{task.status === 'suspended'}}">
+      <view class="btn btn-primary btn-block" data-action="resume" bindtap="doAction">{{L["恢复维修"]}}</view>
+    </view>
+    <view wx:if="{{task.status === 'pending_acceptance'}}">
+      <view wx:if="{{task.can_accept}}">
+        <view class="form-group">
+          <view class="form-label">{{L.score}}</view>
+          <picker mode="selector" range="{{scoreOptions}}" value="{{scoreIndex}}" bindchange="onScoreChange">
+            <view class="picker-select">
+              <text class="picker-text">{{scoreOptions[scoreIndex]}} {{L.scoreUnit}}</text>
+              <text class="picker-arrow">▾</text>
+            </view>
+          </picker>
+        </view>
+        <view style="display:flex;gap:10px;">
+          <view class="btn btn-primary" data-result="passed" bindtap="judge" style="flex:1;">{{L.acceptPass}}</view>
+          <view class="btn btn-danger" data-result="failed" bindtap="judge" style="flex:1;">{{L.rework}}</view>
+        </view>
+      </view>
+      <view wx:else style="font-size:13px;color:#8a6d3b;background:#fff8e6;padding:10px;border-radius:8px;">
+        {{L["维修已提交，等待工单发起人验收评分；维修工程师无需继续操作。"]}}
+      </view>
+    </view>
+  </view>
+</view>
+<view wx:else class="loading">{{L["加载中..."]}}</view>
+<include src="/pages/common/task-extras.wxml" />

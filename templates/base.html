@@ -1,0 +1,126 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ html_lang|default:'zh-CN' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}车间助手{% endblock %} - ShopfloorAssistant</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/chart.umd.min.js' %}"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-mark">SF</div>
+                <div class="brand-text">
+                    <strong>车间助手</strong>
+                    <span>ShopfloorAssistant</span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle" title="折叠 / 展开菜单">☰</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">工作台</div>
+                <ul>
+                    <li>
+                        <a href="{% url 'my_tasks' %}" class="nav-item {% if request.resolver_match.url_name == 'my_tasks' %}active{% endif %}">
+                            <span class="nav-icon">▦</span><span class="nav-text">我收的任务</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'notification_list' %}" class="nav-item {% if 'notification' in request.path %}active{% endif %}">
+                            <span class="nav-icon">🔔</span><span class="nav-text">通知中心</span>
+                            {% if unread_count %}<span class="nav-badge">{{ unread_count }}</span>{% endif %}
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="nav-section">现场执行</div>
+                <ul>
+                    {% if module_perms.production.view %}
+                    <li><a href="{% url 'production_task_list' %}" class="nav-item {% if 'production' in request.path %}active{% endif %}">
+                        <span class="nav-icon">◈</span><span class="nav-text">生产任务</span></a></li>
+                    {% endif %}
+                    {% if module_perms.maintenance.view %}
+                    <li><a href="{% url 'maintenance_task_list' %}" class="nav-item {% if 'maintenance' in request.path %}active{% endif %}">
+                        <span class="nav-icon">⚙</span><span class="nav-text">设备保养</span></a></li>
+                    {% endif %}
+                    {% if module_perms.inspection.view %}
+                    <li><a href="{% url 'inspection_task_list' %}" class="nav-item {% if 'inspection' in request.path %}active{% endif %}">
+                        <span class="nav-icon">✓</span><span class="nav-text">设备点检</span></a></li>
+                    {% endif %}
+                    {% if module_perms.repair.view %}
+                    <li><a href="{% url 'repair_task_list' %}" class="nav-item {% if 'repair' in request.path %}active{% endif %}">
+                        <span class="nav-icon">⚒</span><span class="nav-text">设备维修</span></a></li>
+                    {% endif %}
+                    {% if module_perms.fives.view %}
+                    <li><a href="{% url 'fives_task_list' %}" class="nav-item {% if 'fives' in request.path %}active{% endif %}">
+                        <span class="nav-icon">▤</span><span class="nav-text">5S任务</span></a></li>
+                    {% endif %}
+                    {% if module_perms.redcard.view %}
+                    <li><a href="{% url 'redcard_task_list' %}" class="nav-item {% if 'redcard' in request.path %}active{% endif %}">
+                        <span class="nav-icon">⬤</span><span class="nav-text">红牌任务</span></a></li>
+                    {% endif %}
+                    {% if module_perms.gamba.view %}
+                    <li><a href="{% url 'gamba_task_list' %}" class="nav-item {% if 'gamba' in request.path %}active{% endif %}">
+                        <span class="nav-icon">➤</span><span class="nav-text">巡线管理</span></a></li>
+                    {% endif %}
+                </ul>
+
+                <div class="nav-section">分析与配置</div>
+                <ul>
+                    {% if module_perms.data_review.view %}
+                    <li><a href="{% url 'data_review' %}" class="nav-item {% if 'data-review' in request.path or 'equipment' in request.path %}active{% endif %}">
+                        <span class="nav-icon">▨</span><span class="nav-text">数据复盘</span></a></li>
+                    {% endif %}
+                    {% if module_perms.admin.view %}
+                    <li><a href="{% url 'admin_base_data' %}" class="nav-item {% if 'admin-data' in request.path %}active{% endif %}">
+                        <span class="nav-icon">☰</span><span class="nav-text">后台管理</span></a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="user-avatar">{{ user.first_name|first|default:user.username|first|upper }}</span>
+                <span class="user-info">{{ user.first_name|default:user.username }}</span>
+                <a href="{% url 'logout' %}" class="logout-btn" title="退出登录">⏻</a>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <span class="topbar-title">车间现场任务闭环管理平台</span>
+                    {% if user_factory %}<span class="factory-chip">{{ user_factory.name }}</span>{% endif %}
+                </div>
+                <div class="topbar-right">
+                    <a href="{% url 'notification_list' %}" class="topbar-icon" title="通知">
+                        🔔{% if unread_count %}<span class="topbar-dot"></span>{% endif %}
+                    </a>
+                    <a href="{% url 'set_language' %}?lang={% if current_lang == 'en' %}zh{% else %}en{% endif %}&next={{ request.get_full_path|urlencode }}" class="topbar-icon" title="Language" style="font-size:12px;width:auto;padding:0 8px;">{% if current_lang == 'en' %}中文{% else %}EN{% endif %}</a>
+                    <span class="topbar-user">{{ user.username }}</span>
+                    <span class="role-chip">{% if 'admin' in roles %}管理员{% elif 'planner' in roles %}计划员{% elif 'repair_engineer' in roles %}维修工程师{% elif 'prod_leader' in roles %}生产班长{% else %}现场成员{% endif %}</span>
+                </div>
+            </header>
+
+            <div class="content-wrap">
+                {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    <script>window.APP_LANG = "{{ current_lang|default:'zh' }}";</script>
+    <script src="{% static 'js/i18n-map.js' %}"></script>
+    <script src="{% static 'js/i18n.js' %}"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

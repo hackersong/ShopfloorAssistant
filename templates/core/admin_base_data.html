@@ -1,0 +1,580 @@
+{% extends 'base.html' %}
+{% block title %}基础数据管理{% endblock %}
+{% block extra_head %}
+<style>
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; flex-wrap: wrap; }
+.tab-btn { padding: 10px 22px; background: #f5f5f5; border: 1px solid #ddd; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 14px; color: #555; transition: all .2s; }
+.tab-btn.active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; }
+.data-table th { background: #fafafa; font-weight: 600; color: #333; }
+.data-table tr:hover { background: #f8faff; }
+.btn { padding: 6px 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-primary { background: #1a73e8; color: #fff; }
+.btn-success { background: #0f9d58; color: #fff; }
+.btn-danger { background: #ea4335; color: #fff; }
+.btn-info { background: #17a2b8; color: #fff; }
+.btn-outline { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.45); z-index: 1000; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal-box { background: #fff; border-radius: 10px; padding: 24px; width: 440px; max-width: 90vw; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+.modal-box h3 { margin: 0 0 18px; font-size: 16px; }
+.form-group { margin-bottom: 13px; }
+.form-group label { display: block; margin-bottom: 4px; font-weight: 500; font-size: 13px; color: #333; }
+.form-control { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; box-sizing: border-box; }
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="section-header">
+  <h1 style="margin:0;font-size:20px;">⚙️ 基础数据管理</h1>
+</div>
+
+<!-- ===== Tab 导航 ===== -->
+<div class="tabs" id="tabNav">
+  <button class="tab-btn active" data-tab="factory">🏭 工厂</button>
+  <button class="tab-btn" data-tab="workshop">🏗️ 车间</button>
+  <button class="tab-btn" data-tab="line">📋 产线</button>
+  <button class="tab-btn" data-tab="equipment">⚡ 设备</button>
+  <button class="tab-btn" data-tab="group">👥 用户组</button>
+  <button class="tab-btn" data-tab="user">👤 用户</button>
+</div>
+
+<!-- ===== 工厂 ===== -->
+<div class="tab-content active" id="tab-factory">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ factories|length }} 个工厂</span>
+    <button class="btn btn-primary" onclick="openFactoryForm()">＋ 新建工厂</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>编码</th><th>名称</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for f in factories %}
+      <tr>
+        <td>{{ f.code }}</td>
+        <td>{{ f.name }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openFactoryForm({id:{{f.id}},code:'{{f.code|escapejs}}',name:'{{f.name|escapejs}}'})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{f.id}},'factory')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" style="text-align:center;color:#999;padding:30px;">暂无工厂数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 车间 ===== -->
+<div class="tab-content" id="tab-workshop">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ workshops|length }} 个车间</span>
+    <button class="btn btn-primary" onclick="openWorkshopForm()">＋ 新建车间</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>编码</th><th>名称</th><th>所属工厂</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for w in workshops %}
+      <tr>
+        <td>{{ w.code }}</td>
+        <td>{{ w.name }}</td>
+        <td>{{ w.factory.name }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openWorkshopForm({id:{{w.id}},code:'{{w.code|escapejs}}',name:'{{w.name|escapejs}}',factory_id:{{w.factory_id}}})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{w.id}},'workshop')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:#999;padding:30px;">暂无车间数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 产线 ===== -->
+<div class="tab-content" id="tab-line">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ lines|length }} 条产线</span>
+    <button class="btn btn-primary" onclick="openLineForm()">＋ 新建产线</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>编码</th><th>名称</th><th>所属车间</th><th>班长</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for l in lines %}
+      <tr>
+        <td>{{ l.code }}</td>
+        <td>{{ l.name }}</td>
+        <td>{{ l.workshop.name }}</td>
+        <td>{{ l.leader.username|default:'-' }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openLineForm({id:{{l.id}},code:'{{l.code|escapejs}}',name:'{{l.name|escapejs}}',workshop_id:{{l.workshop_id}},leader_id:{{l.leader_id|default:'null'}}})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{l.id}},'line')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">暂无产线数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 设备 ===== -->
+<div class="tab-content" id="tab-equipment">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ equipment|length }} 台设备</span>
+    <button class="btn btn-primary" onclick="openEquipmentForm()">＋ 新建设备</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>编码</th><th>名称</th><th>所属产线</th><th>规格型号</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for e in equipment %}
+      <tr>
+        <td>{{ e.code }}</td>
+        <td>{{ e.name }}</td>
+        <td>{{ e.production_line.name }}</td>
+        <td>{{ e.model|default:'-' }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openEquipmentForm({id:{{e.id}},code:'{{e.code|escapejs}}',name:'{{e.name|escapejs}}',production_line_id:{{e.production_line_id}},model:'{{e.model|default:''|escapejs}}'})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{e.id}},'equipment')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">暂无设备数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 用户组 ===== -->
+<div class="tab-content" id="tab-group">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ groups|length }} 个用户组</span>
+    <button class="btn btn-primary" onclick="openGroupForm()">＋ 新建用户组</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>组名</th><th>描述</th><th>成员数</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for g in groups %}
+      <tr>
+        <td>{{ g.name }}</td>
+        <td>{{ g.description|default:'-' }}</td>
+        <td>{{ g.user_set.count }}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openGroupForm({id:{{g.id}},name:'{{g.name|escapejs}}',description:'{{g.description|default:''|escapejs}}',permissions:'{{g.permissions_json|escapejs}}'})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{g.id}},'group')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:#999;padding:30px;">暂无用户组数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 用户 ===== -->
+<div class="tab-content" id="tab-user">
+  <div class="toolbar">
+    <span style="font-weight:600;">共 {{ users|length }} 个用户</span>
+    <button class="btn btn-primary" onclick="openUserForm()">＋ 新建用户</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>用户名</th><th>姓名</th><th>用户组</th><th>管理权限</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{{ u.get_full_name|default:'-' }}</td>
+        <td>{{ u.user_group.name|default:'-' }}</td>
+        <td>{% if u.is_superuser or u.can_manage %}✅{% else %}—{% endif %}</td>
+        <td>
+          <button class="btn btn-sm btn-outline" onclick="openUserForm({id:{{u.id}},username:'{{u.username|escapejs}}',first_name:'{{u.first_name|escapejs}}',last_name:'{{u.last_name|escapejs}}',phone:'{{u.phone|default:''|escapejs}}',user_group_id:{{u.user_group_id|default:'null'}},factory_id:{{u.factory_id|default:'null'}},is_superuser:{{u.is_superuser|lower}},can_manage:{{u.can_manage|lower}}})">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="del({{u.id}},'user')">删除</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">暂无用户数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ==================== 模态框 ==================== -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box" id="modalBody"></div>
+</div>
+
+<script>
+// ===== 页签持久化 =====
+var ACTIVE_TAB_KEY = 'adminBaseData_activeTab';
+var tabNav = document.getElementById('tabNav');
+var allTabs = tabNav.querySelectorAll('.tab-btn');
+var allContents = document.querySelectorAll('.tab-content');
+
+function showTab(tabName) {
+  allTabs.forEach(function(b){ b.classList.remove('active'); });
+  allContents.forEach(function(c){ c.classList.remove('active'); });
+  var btn = tabNav.querySelector('[data-tab="' + tabName + '"]');
+  var content = document.getElementById('tab-' + tabName);
+  if (btn) btn.classList.add('active');
+  if (content) content.classList.add('active');
+  sessionStorage.setItem(ACTIVE_TAB_KEY, tabName);
+}
+
+tabNav.addEventListener('click', function(e){
+  var btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  showTab(btn.dataset.tab);
+});
+
+// 页面加载时恢复页签
+(function(){
+  var saved = sessionStorage.getItem(ACTIVE_TAB_KEY);
+  if (saved && document.getElementById('tab-' + saved)) {
+    showTab(saved);
+  }
+})();
+
+// ===== 工厂 =====
+function openFactoryForm(data) {
+  var isEdit = !!data;
+  var html = '<h3>' + (isEdit ? '编辑工厂' : '新建工厂') + '</h3>';
+  html += '<input type="hidden" id="fid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>编码 *</label><input class="form-control" id="fcode" value="' + (isEdit ? esc(data.code) : '') + '"></div>';
+  html += '<div class="form-group"><label>名称 *</label><input class="form-control" id="fname" value="' + (isEdit ? esc(data.name) : '') + '"></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveFactory()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+
+function saveFactory() {
+  var fd = new FormData();
+  var id = document.getElementById('fid').value;
+  if (id) fd.append('id', id);
+  fd.append('code', document.getElementById('fcode').value.trim());
+  fd.append('name', document.getElementById('fname').value.trim());
+  fetch('{% url "admin_save_factory" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 车间 =====
+function openWorkshopForm(data) {
+  var isEdit = !!data;
+  var html = '<h3>' + (isEdit ? '编辑车间' : '新建车间') + '</h3>';
+  html += '<input type="hidden" id="wid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>编码 *</label><input class="form-control" id="wcode" value="' + (isEdit ? esc(data.code) : '') + '"></div>';
+  html += '<div class="form-group"><label>名称 *</label><input class="form-control" id="wname" value="' + (isEdit ? esc(data.name) : '') + '"></div>';
+  html += '<div class="form-group"><label>所属工厂 *</label><select class="form-control" id="wfactory">';
+  {% for f in factories %}
+  html += '<option value="{{f.id}}" ' + (isEdit && data.factory_id==={{f.id}} ? 'selected' : '') + '>{{f.name}}</option>';
+  {% endfor %}
+  html += '</select></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveWorkshop()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+
+function saveWorkshop() {
+  var fd = new FormData();
+  var id = document.getElementById('wid').value;
+  if (id) fd.append('id', id);
+  fd.append('code', document.getElementById('wcode').value.trim());
+  fd.append('name', document.getElementById('wname').value.trim());
+  fd.append('factory_id', document.getElementById('wfactory').value);
+  fetch('{% url "admin_save_workshop" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 产线 =====
+function openLineForm(data) {
+  var isEdit = !!data;
+  var html = '<h3>' + (isEdit ? '编辑产线' : '新建产线') + '</h3>';
+  html += '<input type="hidden" id="lid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>编码 *</label><input class="form-control" id="lcode" value="' + (isEdit ? esc(data.code) : '') + '"></div>';
+  html += '<div class="form-group"><label>名称 *</label><input class="form-control" id="lname" value="' + (isEdit ? esc(data.name) : '') + '"></div>';
+  // 工厂 → 车间级联
+  html += '<div class="form-group"><label>所属工厂 *</label><select class="form-control" id="lfactory" onchange="loadWorkshopsForLine()">';
+  html += '<option value="">-- 请选择工厂 --</option>';
+  {% for f in factories %}
+  html += '<option value="{{f.id}}">' + '{{f.name|escapejs}}' + '</option>';
+  {% endfor %}
+  html += '</select></div>';
+  html += '<div class="form-group"><label>所属车间 *</label><select class="form-control" id="lworkshop"><option value="">-- 请先选择工厂 --</option></select></div>';
+  // 班长 → 下拉选择（姓名 + 电话）
+  html += '<div class="form-group"><label>班长</label><select class="form-control" id="lleader"><option value="">-- 无 --</option>';
+  {% for u in users %}
+  html += '<option value="{{u.id}}">{{u.get_full_name|default:u.username|escapejs}}{% if u.phone %}（{{u.phone}}）{% endif %}</option>';
+  {% endfor %}
+  html += '</select></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveLine()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+
+  if (isEdit) {
+    // 先根据 workshop_id 回填车间和工厂
+    {% for l in lines %}
+    {% if forloop.first %}
+    var lineMap = {};
+    {% endif %}
+    lineMap[{{l.id}}] = {workshop_id:{{l.workshop_id}},factory_id:{{l.workshop.factory_id}}};
+    {% endfor %}
+    var lm = lineMap[data.id];
+    if (lm) {
+      document.getElementById('lfactory').value = lm.factory_id;
+      loadWorkshopsForLine(function(){
+        document.getElementById('lworkshop').value = data.workshop_id;
+      });
+    }
+    if (data.leader_id) {
+      document.getElementById('lleader').value = data.leader_id;
+    }
+  }
+}
+
+function loadWorkshopsForLine(cb) {
+  var fid = document.getElementById('lfactory').value;
+  var sel = document.getElementById('lworkshop');
+  sel.innerHTML = '<option value="">-- 加载中 --</option>';
+  if (!fid) { sel.innerHTML = '<option value="">-- 请先选择工厂 --</option>'; return; }
+  fetch('/web/workshops-by-factory/' + fid + '/')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      sel.innerHTML = '<option value="">-- 请选择车间 --</option>';
+      data.forEach(function(w){
+        sel.innerHTML += '<option value="' + w.id + '">' + w.name + '</option>';
+      });
+      if (cb) cb();
+    });
+}
+
+function saveLine() {
+  var fd = new FormData();
+  var id = document.getElementById('lid').value;
+  if (id) fd.append('id', id);
+  fd.append('code', document.getElementById('lcode').value.trim());
+  fd.append('name', document.getElementById('lname').value.trim());
+  fd.append('workshop_id', document.getElementById('lworkshop').value);
+  fd.append('leader_id', document.getElementById('lleader').value);
+  fetch('{% url "admin_save_line" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 设备 =====
+function openEquipmentForm(data) {
+  var isEdit = !!data;
+  var html = '<h3>' + (isEdit ? '编辑设备' : '新建设备') + '</h3>';
+  html += '<input type="hidden" id="eid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>编码 *</label><input class="form-control" id="ecode" value="' + (isEdit ? esc(data.code) : '') + '"></div>';
+  html += '<div class="form-group"><label>名称 *</label><input class="form-control" id="ename" value="' + (isEdit ? esc(data.name) : '') + '"></div>';
+  html += '<div class="form-group"><label>所属产线 *</label><select class="form-control" id="eline">';
+  {% for l in lines %}
+  html += '<option value="{{l.id}}" ' + (isEdit && data.production_line_id==={{l.id}} ? 'selected' : '') + '>{{l.name}}（{{l.workshop.name}}）</option>';
+  {% endfor %}
+  html += '</select></div>';
+  html += '<div class="form-group"><label>规格型号</label><input class="form-control" id="emodel" value="' + (isEdit ? esc(data.model||'') : '') + '"></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveEquipment()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+
+function saveEquipment() {
+  var fd = new FormData();
+  var id = document.getElementById('eid').value;
+  if (id) fd.append('id', id);
+  fd.append('code', document.getElementById('ecode').value.trim());
+  fd.append('name', document.getElementById('ename').value.trim());
+  fd.append('production_line_id', document.getElementById('eline').value);
+  fd.append('model', document.getElementById('emodel').value.trim());
+  fetch('{% url "admin_save_equipment" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 用户组 =====
+var GROUP_MODULES = [
+  {key:'my_tasks',  label:'我收的任务'},
+  {key:'production',label:'生产任务'},
+  {key:'maintenance',label:'设备保养'},
+  {key:'inspection',label:'设备点检'},
+  {key:'repair',    label:'设备维修'},
+  {key:'fives',     label:'5S任务'},
+  {key:'redcard',   label:'红牌任务'},
+  {key:'gamba',     label:'巡线管理'},
+  {key:'data_review',label:'数据复盘'},
+];
+
+function openGroupForm(data) {
+  var isEdit = !!data;
+  var perms = {};
+  if (isEdit && data.permissions) {
+    try { perms = JSON.parse(data.permissions) || {}; } catch(e) {}
+  }
+  var html = '<h3>' + (isEdit ? '编辑用户组' : '新建用户组') + '</h3>';
+  html += '<input type="hidden" id="gid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>组名 *</label><input class="form-control" id="gname" value="' + (isEdit ? esc(data.name) : '') + '"></div>';
+  html += '<div class="form-group"><label>描述</label><textarea class="form-control" id="gdesc" rows="2">' + (isEdit ? esc(data.description||'') : '') + '</textarea></div>';
+  // 权限网格
+  html += '<div class="form-group"><label style="margin-bottom:8px;">模块权限</label>';
+  html += '<table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #eee;">';
+  html += '<thead><tr style="background:#fafafa;"><th style="padding:6px 8px;text-align:left;">模块</th><th style="width:55px;text-align:center;">查看</th><th style="width:55px;text-align:center;">编辑</th></tr></thead><tbody>';
+  GROUP_MODULES.forEach(function(m){
+    var hasView = perms[m.key] && perms[m.key].indexOf('view')>=0;
+    var hasEdit = perms[m.key] && perms[m.key].indexOf('edit')>=0;
+    html += '<tr><td style="padding:4px 8px;">' + m.label + '</td>';
+    html += '<td style="text-align:center;"><input type="checkbox" class="perm-check" data-module="'+m.key+'" data-action="view" ' + (hasView?'checked':'') + ' onchange="onPermChange(this)"></td>';
+    html += '<td style="text-align:center;"><input type="checkbox" class="perm-check" data-module="'+m.key+'" data-action="edit" ' + (hasEdit?'checked':'') + ' onchange="onPermChange(this)"></td></tr>';
+  });
+  html += '</tbody></table><input type="hidden" id="gpermissions" value=""></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveGroup()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+
+// 编辑联动查看：勾选编辑自动勾选查看；取消查看自动取消编辑
+function onPermChange(el) {
+  var module = el.dataset.module;
+  var action = el.dataset.action;
+  if (action === 'edit' && el.checked) {
+    var viewCb = document.querySelector('.perm-check[data-module="'+module+'"][data-action="view"]');
+    if (viewCb) viewCb.checked = true;
+  }
+  if (action === 'view' && !el.checked) {
+    var editCb = document.querySelector('.perm-check[data-module="'+module+'"][data-action="edit"]');
+    if (editCb) editCb.checked = false;
+  }
+}
+
+function saveGroup() {
+  var fd = new FormData();
+  var id = document.getElementById('gid').value;
+  if (id) fd.append('id', id);
+  fd.append('name', document.getElementById('gname').value.trim());
+  fd.append('description', document.getElementById('gdesc').value.trim());
+  // 收集权限
+  var perms = {};
+  var checks = document.querySelectorAll('.perm-check:checked');
+  checks.forEach(function(cb){
+    var m = cb.dataset.module, a = cb.dataset.action;
+    if (!perms[m]) perms[m] = [];
+    perms[m].push(a);
+  });
+  fd.append('permissions', JSON.stringify(perms));
+  fetch('{% url "admin_save_group" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 用户 =====
+function openUserForm(data) {
+  var isEdit = !!data;
+  var html = '<h3>' + (isEdit ? '编辑用户' : '新建用户') + '</h3>';
+  html += '<input type="hidden" id="uid" value="' + (isEdit ? data.id : '') + '">';
+  html += '<div class="form-group"><label>用户名 *</label><input class="form-control" id="uusername" value="' + (isEdit ? esc(data.username) : '') + '" ' + (isEdit?'readonly':'') + '></div>';
+  html += '<div class="form-row"><div class="form-group"><label>姓</label><input class="form-control" id="ulastname" value="' + (isEdit ? esc(data.last_name||'') : '') + '"></div>';
+  html += '<div class="form-group"><label>名</label><input class="form-control" id="ufirstname" value="' + (isEdit ? esc(data.first_name||'') : '') + '"></div></div>';
+  html += '<div class="form-group"><label>电话</label><input class="form-control" id="uphone" value="' + (isEdit ? esc(data.phone||'') : '') + '"></div>';
+  {% if user.is_superuser %}
+  html += '<div class="form-group"><label>所属工厂</label><select class="form-control" id="ufactory"><option value="">-- 未分配 --</option>';
+  {% for f in factories %}
+  html += '<option value="{{f.id}}" ' + (isEdit && data.factory_id=={{f.id}} ? 'selected' : '') + '>{{f.name}}</option>';
+  {% endfor %}
+  html += '</select></div>';
+  {% endif %}
+  if (!isEdit) {
+    html += '<div class="form-group"><label>密码 *</label><input type="password" class="form-control" id="upassword" placeholder="请输入密码"></div>';
+  }
+  // 用户组下拉
+  html += '<div class="form-group"><label>用户组</label><select class="form-control" id="ugroup"><option value="">-- 无 --</option>';
+  {% for g in groups %}
+  html += '<option value="{{g.id}}" ' + (isEdit && data.user_group_id==={{g.id}} ? 'selected' : '') + '>{{g.name}}</option>';
+  {% endfor %}
+  html += '</select></div>';
+  // 权限
+  html += '<div class="form-row"><div class="form-group"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="uisuper" ' + (isEdit && data.is_superuser ? 'checked' : '') + '> 超级管理员</label></div>';
+  html += '<div class="form-group"><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ucanmanage" ' + (isEdit && data.can_manage ? 'checked' : '') + '> 管理权限</label></div></div>';
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveUser()">保存</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modal').classList.add('show');
+}
+
+function saveUser() {
+  var fd = new FormData();
+  var id = document.getElementById('uid').value;
+  if (id) fd.append('id', id);
+  fd.append('username', document.getElementById('uusername').value.trim());
+  fd.append('first_name', document.getElementById('ufirstname').value.trim());
+  fd.append('last_name', document.getElementById('ulastname').value.trim());
+  fd.append('phone', document.getElementById('uphone').value.trim());
+  var pw = document.getElementById('upassword');
+  if (pw) fd.append('password', pw.value);
+  fd.append('user_group_id', document.getElementById('ugroup').value);
+  fd.append('is_superuser', document.getElementById('uisuper').checked ? '1' : '0');
+  fd.append('can_manage', document.getElementById('ucanmanage').checked ? '1' : '0');
+  var fac = document.getElementById('ufactory');
+  if (fac) fd.append('factory_id', fac.value);
+  fetch('{% url "admin_save_user" %}', {method:'POST',body:fd,headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') { closeModal(); location.reload(); }
+      else { alert(d.error||'保存失败'); }
+    });
+}
+
+// ===== 通用删除 =====
+function del(pk, type) {
+  if (!confirm('确定要删除吗？此操作不可撤销。')) return;
+  var urls = {
+    factory: '{% url "admin_delete_factory" 0 %}'.replace('0', pk),
+    workshop: '{% url "admin_delete_workshop" 0 %}'.replace('0', pk),
+    line: '{% url "admin_delete_line" 0 %}'.replace('0', pk),
+    equipment: '{% url "admin_delete_equipment" 0 %}'.replace('0', pk),
+    group: '{% url "admin_delete_group" 0 %}'.replace('0', pk),
+    user: '{% url "admin_delete_user" 0 %}'.replace('0', pk),
+  };
+  fetch(urls[type], {method:'POST',headers:{'X-CSRFToken':getCSRF()}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status==='ok') location.reload();
+      else alert(d.error||'删除失败');
+    });
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function getCSRF() {
+  var c = document.cookie.split('; ');
+  for (var i=0; i < c.length; i++) {
+    var kv = c[i].split('=');
+    if (kv[0]==='csrftoken') return kv[1];
+  }
+  return '';
+}
+</script>
+{% endblock %}

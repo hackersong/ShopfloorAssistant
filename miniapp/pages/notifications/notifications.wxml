@@ -1,0 +1,14 @@
+<view class="container">
+  <view class="card">
+    <view class="card-header"><view class="card-title">{{L["🔔 通知中心"]}}</view><view class="btn btn-outline btn-sm" bindtap="readAll">{{L["全部已读"]}}</view></view>
+    <view class="card-body" style="padding:0;">
+      <view wx:if="{{items.length === 0}}" class="empty">{{L["暂无通知"]}}</view>
+      <view wx:for="{{items}}" wx:key="id" class="list-item" data-id="{{item.id}}" data-url="{{item.url}}" bindtap="open">
+        <view class="list-item-content">
+          <view class="list-item-title">{{item.is_read ? '' : '● '}}{{item.title}}</view>
+          <view class="list-item-desc">{{item.content}} · {{item.created_at}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
