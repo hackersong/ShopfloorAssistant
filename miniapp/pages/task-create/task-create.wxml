@@ -8,7 +8,7 @@
     <picker mode="selector" range="{{factoryNames}}" value="{{factoryIndex}}" bindchange="onFactoryChange">
       <view class="form-row">
         <view class="form-label">{{L["工厂"]}}</view>
-        <view class="form-value">{{factoryIndex >= 0 ? factoryNames[factoryIndex] : '{{L["请选择工厂"]}}'}}</view>
+        <view class="form-value">{{factoryIndex >= 0 ? factoryNames[factoryIndex] : L.selectFactory}}</view>
         <view class="form-arrow">›</view>
       </view>
     </picker>
@@ -32,7 +32,7 @@
     <picker wx:if="{{type === 'maintenance' || type === 'inspection' || type === 'repair'}}" mode="selector" range="{{equipmentNames}}" value="{{equipmentIndex}}" bindchange="onEquipmentChange" disabled="{{equipmentNames.length === 0}}">
       <view class="form-row">
         <view class="form-label">{{L["设备"]}}</view>
-        <view class="form-value">{{equipmentIndex >= 0 ? equipmentNames[equipmentIndex] : '{{L["请选择设备"]}}'}}</view>
+        <view class="form-value">{{equipmentIndex >= 0 ? equipmentNames[equipmentIndex] : L.selectEquipment}}</view>
         <view class="form-arrow">›</view>
       </view>
     </picker>
@@ -48,7 +48,7 @@
     <picker mode="selector" range="{{userNames}}" value="{{userIndex}}" bindchange="onUserChange">
       <view class="form-row">
         <view class="form-label">{{L.suggestedAssignee}}</view>
-        <view class="form-value">{{userNames[userIndex] || '不指定{{L.suggestedAssignee}}'}}</view>
+        <view class="form-value">{{userNames[userIndex] || L.noSuggested}}</view>
         <view class="form-arrow">›</view>
       </view>
     </picker>
@@ -194,6 +194,6 @@
   </view>
 
   <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">
-    {{submitting ? '正在创建...' : '{{L.submitTask}}'}}
+    {{submitting ? L.submitting : L.submitTask}}
   </view>
 </view>
