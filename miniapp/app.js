@@ -6,7 +6,9 @@ App({
   globalData: {
     userInfo: null,
     token: '',
-    baseUrl: 'http://127.0.0.1:8000', // 开发环境，上线改为生产地址
+    // 微信开发者工具沙箱无法访问宿主机的 127.0.0.1，改用本机局域网 IP。
+    // 如 IP 变化，可在开发者工具控制台执行：wx.setStorageSync('apiBaseUrl', 'http://<新IP>:8000')
+    baseUrl: wx.getStorageSync('apiBaseUrl') || 'http://192.168.1.10:8000', // 开发环境，上线改为生产地址
     defaultTaskTab: 'pending',
     lang: wx.getStorageSync('lang') || 'zh',
   },
